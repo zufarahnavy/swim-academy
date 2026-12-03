@@ -1,12 +1,12 @@
 # Panduan Instalasi — Swim Academy: Dashboard Terintegrasi
 
-Versi aplikasi 1.2.0 · mengikuti PRD v1.1 (26 Nov 2026)
+Versi aplikasi 1.3.0 · mengikuti PRD v1.1 + revisi operasional klien (3 Des 2026)
 
 Aplikasi terdiri dari dua bagian:
 
 | Bagian | Isi | Tempat |
 | --- | --- | --- |
-| **Frontend** (tampilan) | `index.html`, `css/`, `js/`, `assets/`, `config/`, `sw.js`, `manifest.webmanifest` | GitHub Pages (gratis) |
+| **Frontend** (tampilan) | `index.html`, `css/`, `js/`, `assets/`, `config/`, `sw.js`, `manifest.webmanifest`, `vercel.json` | GitHub Pages **atau** Vercel (keduanya gratis) |
 | **Backend** (data & logika) | isi folder `apps-script/` | Google Apps Script milik akun Google **Owner** |
 
 Data disimpan di Google Sheets "Database — Swim Academy" dan folder Google Drive `SwimAcademy/` milik Owner. Tidak ada biaya server.
@@ -26,6 +26,7 @@ Akun demo:
 | Pelatih | `budi`, `meilin`, `hendra`, `doni`, `rina`, `sari` / `demo1234` |
 | Orang tua | kode akses `SA-8829` + PIN `123456` (2 anak: Kenzo & Aisyah) |
 | Formulir pendaftaran contoh | `#/daftar/DEMO-BARU` |
+| Link pelunasan contoh | `#/lunas/DEMO-LUNAS` (peserta Kayla belum bayar) |
 
 Data demo tersimpan di browser dan **dibuat ulang setiap hari** supaya tanggal jadwal & absensi selalu relevan. Tombol **Reset data** di pita atas mengembalikannya kapan saja.
 
@@ -49,9 +50,10 @@ Data demo tersimpan di browser dan **dibuat ulang setiap hari** supaya tanggal j
 4. Klik **Simpan** (ikon disket).
 5. Pilih fungsi **`setupAppEnvironment`** di bilah atas → **Jalankan** → izinkan akses (Google akan menampilkan peringatan "aplikasi belum diverifikasi" karena ini skrip milik Anda sendiri: klik **Lanjutan → Buka Swim Academy API**).
 6. Buka **Log eksekusi**. Catat **sandi Owner awal** yang hanya tampil sekali. Fungsi ini otomatis:
-   - membuat folder `SwimAcademy/{Logo, Logo/Masuk, BuktiBayar, Materi, Backup}` dan spreadsheet `Database — Swim Academy` berisi 27 sheet (termasuk `Info_Kolam` sejak v1.2.0);
+   - membuat folder `SwimAcademy/{Logo, Logo/Masuk, BuktiBayar, Materi, Backup, FotoProfil}` dan spreadsheet `Database — Swim Academy` berisi 28 sheet (termasuk `Wilayah` sejak v1.3.0);
    - memasang proteksi pada sheet terkunci (`Config_Terkunci`, `Harga_Paket`, `Tarif_Honor`, `Aturan_Bisnis`, `Hak_Akses`, `Log_Audit`, `Pengguna`);
-   - mengisi matriks Hak Akses, Aturan Bisnis, kategori kas (termasuk **Pemasukan Lain** untuk input manual), dan form pendaftaran;
+   - mengisi matriks Hak Akses, Aturan Bisnis (termasuk bonus target sesi), kategori kas (termasuk **Pemasukan Lain**, **Tiket & Member Kolam**, **Reimburse**, **Fee Admin**, **Perlengkapan Latihan**, **Lomba/Event**, **Refund**), rekening **BNI** & **DANA**, dan form pendaftaran;
+   - pada database baru: mengisi **katalog operasional klien** (wilayah Bandung & Cimahi dan Jakarta, 22 lokasi kolam/Home Visit, 26 paket, harga per wilayah & tier, tarif honor per wilayah);
    - membuat rahasia di Script Properties dan memasang satu pemicu harian (00:10 WIB: paket kedaluwarsa + backup 30 hari).
 
    Aman dijalankan ulang: rahasia yang sudah ada **tidak ditimpa**, sheet/kolom hanya ditambah bila belum ada.
@@ -81,6 +83,8 @@ Jangan menambah editor proyek Apps Script sembarangan: setiap editor bisa meliha
 ---
 
 ## 2. Pasang frontend di GitHub Pages
+
+> Ingin memakai Vercel? Lakukan langkah 1–3 di bawah (isi `config.js` & kirim ke GitHub), lalu lanjut ke **bagian 2b**.
 
 1. Edit `js/config.js`:
 
@@ -112,6 +116,32 @@ Jangan menambah editor proyek Apps Script sembarangan: setiap editor bisa meliha
 
 Folder `apps-script/` ikut tersimpan di repository sebagai arsip, tetapi **tidak ikut dipublikasikan** ke Pages (workflow hanya menerbitkan berkas frontend).
 
+## 2b. Alternatif: pasang frontend di Vercel
+
+Semua jalur berkas sudah relatif (`css/…`, `js/…`), jadi aplikasi jalan di domain utama Vercel tanpa perubahan kode. `vercel.json` sudah mengatur cache:
+
+| Berkas | Cache |
+| --- | --- |
+| `sw.js`, `index.html`, `js/config.js`, `config/app-config.json` | selalu dicek ulang (tidak ditahan browser) |
+| `js/*.js` & `css/*.css` yang dipanggil dengan `?v=1.3.0` | 1 tahun (versi baru = alamat baru) |
+| `assets/` (ikon, ilustrasi) | 7 hari · `assets/brand/` (logo & foto halaman masuk hasil sinkron) 5 menit |
+
+`.vercelignore` membuat folder `apps-script/`, `.github/`, dan berkas `*.md` tidak ikut dipublikasikan.
+
+1. Pastikan repo sudah ada di GitHub (bagian 2 langkah 1–3).
+2. Masuk <https://vercel.com> dengan akun GitHub yang **sama dengan pemilik repo** → **Add New… → Project** → pilih repo → **Import**.
+3. Biarkan *Framework Preset* **Other**, *Build Command* dan *Output Directory* kosong → **Deploy**. Situs tayang di `https://NAMA-PROYEK.vercel.app`.
+4. Di GitHub: **Settings → Secrets and variables → Actions**:
+   - tab **Variables** → **New repository variable**: nama `DEPLOY_TARGET`, isi `vercel`;
+   - tab **Secrets**: pastikan `SYNC_SECRET` sudah ada (sama seperti bagian 2 langkah 5).
+5. Di Apps Script, isi `GITHUB_TOKEN` dan `GITHUB_REPO` seperti biasa. Sinkronisasi pengaturan tetap lewat GitHub Actions: workflow menulis `config/app-config.json` dan `assets/brand/`, lalu commit ke `main`; Vercel otomatis mendeploy commit itu.
+6. Bila sebelumnya memakai GitHub Pages, matikan Pages di **Settings → Pages** agar tidak ada dua alamat berbeda.
+
+Catatan Vercel:
+- Dengan `DEPLOY_TARGET=vercel`, langkah deploy ke GitHub Pages di workflow dilewati. Commit sinkron dibuat **atas nama pemilik repo** (email `…@users.noreply.github.com`), karena di paket Vercel Hobby commit dari akun lain (termasuk bot) bisa tidak dideploy.
+- *(Opsional)* Bila setelah sinkron situs Vercel tidak ikut berubah, buat **Deploy Hook** di Vercel (**Project → Settings → Git → Deploy Hooks**, cabang `main`), lalu simpan URL-nya sebagai GitHub Secret `VERCEL_DEPLOY_HOOK`. Workflow memanggilnya setelah commit sinkron. Jangan diisi bila auto-deploy sudah jalan, supaya tidak dideploy dua kali.
+- Status sinkron di **Pengaturan → Sinkronisasi** menjadi *Tersinkron* setelah commit terkirim; tampilan baru muncul ±1 menit kemudian setelah Vercel selesai membangun.
+
 ### Cara kerja sinkronisasi pengaturan
 
 Saat Admin/Owner menyimpan identitas, tema, halaman masuk, paket, atau form:
@@ -126,8 +156,8 @@ Saat Admin/Owner menyimpan identitas, tema, halaman masuk, paket, atau form:
 ## 3. Langkah pertama setelah tayang (Owner)
 
 1. Masuk dengan `owner` dan sandi awal dari log → **Akun Saya → Ganti sandi**.
-2. **Harga, Tarif & Aturan**: isi rekening resmi, harga paket & biaya tambahan per peserta, tarif honor 7 kategori sesi, tarif khusus pelatih, dan Aturan Bisnis. Setiap simpan menampilkan ringkasan perubahan dan tercatat di Log Audit.
-3. **Pengaturan**: identitas (isi **Email Owner** bila ingin diberi tahu saat kunci absensi dibuka atau sinkron gagal berulang), logo, tema (dengan uji kontras otomatis), **halaman masuk**, kolam, pelatih, paket, **kategori kas**, form pendaftaran.
+2. **Harga, Tarif & Aturan**: periksa harga per wilayah & tier kolam, rekening/e-wallet resmi, tarif honor per wilayah, tarif khusus pelatih, bonus target sesi, dan Aturan Bisnis. Setiap simpan menampilkan ringkasan perubahan dan tercatat di Log Audit.
+3. **Pengaturan**: identitas (isi **Email Owner** bila ingin diberi tahu saat kunci absensi dibuka atau sinkron gagal berulang), logo, tema (dengan uji kontras otomatis), **halaman masuk**, **wilayah, kolam & pelatih** (isi **tipe air** tiap kolam), paket (masa berlaku), **kategori kas**, **foto profil**, form pendaftaran.
 4. **Akun Pengguna**: buat akun Admin dan Pelatih (sandi sementara tampil sekali).
 5. **Hak Akses**: sesuaikan izin peran bila perlu.
 
@@ -184,6 +214,41 @@ Klik **Buka WhatsApp** untuk membuka chat orang tua dengan pesan terisi, atau **
 
 ---
 
+## 4b. Fitur baru versi 1.3.0
+
+| Fitur | Letak | Siapa |
+| --- | --- | --- |
+| **Wilayah** (Bandung & Cimahi, Jakarta, bisa ditambah) | **Pengaturan → Wilayah, kolam & pelatih** | Owner & Admin |
+| **Kolam: wilayah, tier harga, tipe air, jenis lokasi** | Tombol **Ubah** di daftar kolam | Owner & Admin |
+| **Harga per wilayah × tier kolam × paket** (mode *Per orang* / *Total*) | **Harga, Tarif & Aturan → Harga paket** | Ubah: Owner · lihat: Admin |
+| **Rekening & e-wallet** (BNI, DANA, bisa ditambah) | **Harga, Tarif & Aturan → Rekening & e-wallet** | Owner |
+| **Bayar sekaligus atau per peserta**, link pelunasan | Formulir pendaftaran, detail pendaftaran | Orang tua, Admin |
+| **Ubah jumlah & nama peserta paket berjalan** | Profil siswa → tombol **Peserta (n)** di kartu paket | Owner & Admin |
+| **Masa berlaku per paket** (4x = 42 hari, 8x = 84 hari, Trial = 30 hari) | **Pengaturan → Paket latihan** | Owner |
+| **Tarif honor per wilayah** (+ Baby Swim, Hydrotherapy, HV Trial) | **Harga, Tarif & Aturan → Tarif honor** | Owner |
+| **Bonus target sesi bulanan** | **Harga, Tarif & Aturan → Bonus target** | Owner |
+| **Pelatih inval** | Jendela absensi → kolom **Pelatih pengganti / inval (opsional)** | Pelatih, Admin |
+| **Kesehatan & pengalaman peserta** | Formulir, profil siswa, detail sesi pelatih | Semua yang berhak |
+| **Jam fleksibel** & label **OFF / Libur** | Form slot jadwal | Owner & Admin |
+| **Foto profil** | **Akun Saya → Foto profil**, **Akun Pengguna** (klik avatar), saklar di **Pengaturan → Foto profil** | Semua peran |
+| **Laporan Rekapitulasi** harian/bulanan/tahunan + PDF/Excel | Menu **Laporan Rekap** | Owner & Admin (izin *laporan.lihat*) |
+
+**Harga paket.** Formulir mencari harga dengan urutan: *wilayah + tier kolam* → *wilayah, semua tier* → harga lama. Mode **Per orang** = harga × jumlah peserta (dipakai Couple/Kelas Bandung), mode **Total** = satu harga untuk seluruh paket (dipakai semua paket Jakarta). Kolom tier yang dikosongkan mengikuti kolom **Semua tier**. Perubahan berlaku sejak tanggal mulai dan tidak mengubah paket yang sudah berjalan. Untuk database lama, tombol **Pratinjau & terapkan** pada banner *Katalog operasional klien v1.3* menambahkan lokasi, paket, harga, dan tarif yang belum ada — data lama tidak diubah.
+
+**Pembayaran wajib lunas.** Bila pendaftar lebih dari satu peserta, orang tua memilih **Sekaligus semua peserta** atau **Per peserta**. Pada mode per peserta, tiap peserta bisa **Sudah transfer** (pilih BNI/DANA + unggah bukti) atau **Menyusul**. Di detail pendaftaran Admin bisa: **Valid / Tolak** tiap bukti, **Unggah bukti** susulan (mis. dikirim lewat WhatsApp), **Tunai**, atau **Buat link pelunasan** (`#/lunas/…`, berlaku 7 hari) lalu **Kirim via WA**. Tombol **Verifikasi & aktifkan** baru berhasil setelah **semua** pembayaran valid; kas tercatat satu transaksi per pembayaran.
+
+**Masa berlaku.** Saat paket dibuat, tanggal kedaluwarsa = tanggal mulai + masa berlaku paket. Lewat tanggal itu paket otomatis **HABIS** (sisa sesi hangus, tidak dibawa) dan absensi ditolak sampai diperpanjang. Paket yang habis karena sesi penuh mengikuti aturan *Sisa sesi saat perpanjangan* (Hangus / Dibawa). Jendela absensi menampilkan pengingat: *izin wajib sebelum hari H atau min. 2–3 jam sebelum sesi; izin mendadak (H-1 jam) dicatat Hangus*.
+
+**Honor & inval.** Honor dihitung dari sesi yang **dihitung** (status Hadir/Hangus sesuai Aturan Bisnis) × tarif wilayah lokasi paket; tarif khusus pelatih tetap diutamakan. Bila ada pelatih pengganti, **pelatih pemegang jadwal** tetap yang mengisi absensi dan menerima honor sesi itu; nama pengganti cukup ditulis di kolom **Pelatih pengganti / inval** (opsional) dan tampil di rincian honor. Bonus target ditambahkan otomatis ke total honor bulanan (bawaan: 50–79 sesi = Rp100.000, ≥ 80 sesi = Rp150.000) dan ikut di ekspor PDF/Excel. Pelatih melihat jarak ke bonus di **Rekap Saya**.
+
+**Foto profil.** JPG/PNG/WEBP maksimal 2 MB, disarankan persegi 1:1. Foto dipotong tengah dan dikompres di browser menjadi 400×400 px sebelum disimpan di folder Drive `SwimAcademy/FotoProfil`; foto lama dibuang ke Sampah Drive saat diganti. Tombol **Hapus Foto** mengembalikan avatar inisial.
+
+**Laporan Rekapitulasi.** Pilih **Harian** (sesi/pertemuan, absensi, transaksi kas hari itu), **Bulanan** (sesi per kategori, kas per kategori, saldo, honor + bonus), atau **Tahunan** (grafik & tabel 12 bulan). Pratinjau langsung tampil; **Unduh PDF** dibuat server (mode demo: dialog cetak browser) dan **Unduh Excel** dibuat di browser. Bagian kas dan honor hanya tampil bagi yang punya izin Arus Kas / Rekap Honor.
+
+**Tampilan.** Logo di sidebar, halaman masuk, dan layar pemuat kini berlatar putih penuh tanpa celah. Sidebar ciut/lebar bergerak serempak 280 ms (lebar, konten, panah, label). Semua tabel lebar, jadwal mingguan, dan deret kartu bisa **diseret dengan mouse**, digeser dengan **tombol panah** di tepi, dan digulir horizontal dengan **roda mouse** pada baris pendek (tabel panjang: tahan **Shift** + roda, agar gulir halaman tidak tersendat).
+
+---
+
 ## 5. Pembaruan kode
 
 - **Backend**: tempel kode baru → Simpan → **Deploy → Kelola deployment → ✏️ Edit → Versi baru → Deploy**. Jangan buat deployment baru, karena URL `/exec` akan berubah.
@@ -234,8 +299,44 @@ Klik **Buka WhatsApp** untuk membuka chat orang tua dengan pesan terisi, atau **
 | "Sheet Info_Kolam belum ada" saat menyimpan info kolam | Kode 1.2.0 sudah ditempel tetapi `setupAppEnvironment` belum dijalankan ulang | Jalankan `setupAppEnvironment` sekali (Beranda tetap jalan tanpa banner) |
 | Pesan merah "Transaksi / Absensi / Perubahan belum tersimpan" setelah simpan | Server menolak atau koneksi putus saat sinkron di latar | Klik **Buka lagi**: isian lama sudah terisi, perbaiki lalu simpan ulang |
 | Dropdown Input Transaksi tidak memuat Pendaftaran/Perpanjangan | Disengaja: kategori itu dicatat otomatis saat verifikasi | Pakai kategori manual (mis. *Pemasukan Lain*) atau tambah kategori baru |
+| Formulir menulis "Harga paket ini belum diatur untuk lokasi tersebut" | Kolam belum punya wilayah/tier, atau harga wilayah itu belum diisi | Isi wilayah & tier kolam di Pengaturan, lalu harga di **Harga, Tarif & Aturan** (atau **Terapkan katalog**) |
+| **Verifikasi & aktifkan** ditolak "Belum lunas" | Masih ada pembayaran peserta yang belum valid | Tandai **Valid**, unggah bukti susulan, **Tunai**, atau kirim link pelunasan |
+| Absensi ditolak "lewat masa berlaku" | Paket melewati tanggal kedaluwarsa | Orang tua memperpanjang paket (sisa sesi lama hangus) |
+| `git push` ditolak: *refusing to allow a Personal Access Token to create or update workflow* | v1.3.0 mengubah `.github/workflows/deploy.yml`; token tidak punya izin workflow | Buat token baru dengan centang **workflow** (token classic) atau izin **Workflows: Read and write** (fine-grained), lalu push ulang |
+| Situs Vercel tidak berubah setelah pengaturan disimpan | Variable `DEPLOY_TARGET` belum `vercel`, atau auto-deploy Vercel tidak memproses commit sinkron | Periksa variable, lihat tab **Deployments** di Vercel, atau isi secret `VERCEL_DEPLOY_HOOK` |
+| Unggah foto profil ditolak "dinonaktifkan untuk peran Anda" | Saklar peran itu dimatikan | **Pengaturan → Foto profil**, atau Admin mengunggah dari **Akun Pengguna** |
 
-## 8. Pembaruan dari versi 1.1.0 ke 1.2.0
+## 8. Pembaruan dari versi 1.2.0 ke 1.3.0
+
+Data lama tidak dihapus atau diubah. Yang ditambahkan: sheet `Wilayah`, kolom baru (wilayah/tier/tipe air kolam, wilayah pelatih, masa berlaku paket, data kesehatan siswa, rincian pembayaran, foto profil, catatan inval), rekening BNI & DANA, kategori kas baru, jenis paket Baby Swim & Hydrotherapy, folder Drive `FotoProfil`. Paket lama yang belum punya masa berlaku diberi otomatis (4x = 42, 8x = 84, Trial = 30 hari) **sekali saja**; paket aktif yang sudah berjalan tidak berubah tanggalnya.
+
+**Backend**
+
+1. Di editor Apps Script, ganti seluruh isi **`Inti.gs`**, **`Kode.gs`**, dan **`DemoSeed.gs`** dengan versi 1.3.0 → **Simpan**. (`appsscript.json` tidak berubah.)
+2. Jalankan **`setupAppEnvironment`** sekali. Log menampilkan antara lain `+ sheet Wilayah`, `+ Wilayah: Bandung & Cimahi, Jakarta`, `+ masa berlaku … paket`, `+ jenis paket Baby Swim & Hydrotherapy`, `+ rekening/e-wallet: BNI 1477397802, DANA 0813 1178 375`, dan `+ Kategori_Kas: …`. Rahasia dan sandi tidak berubah.
+3. **Deploy → Kelola deployment → ✏️ Edit → Versi baru → Deploy**. URL `/exec` tetap sama.
+4. Masuk sebagai **Owner** → **Harga, Tarif & Aturan** → banner *Katalog operasional klien v1.3 belum lengkap* → **Pratinjau & terapkan**. Katalog hanya menambah lokasi, paket, harga, dan tarif yang belum ada.
+5. **Pengaturan → Wilayah, kolam & pelatih**: isi **wilayah** untuk kolam & pelatih lama, **tipe air** tiap kolam, lalu nonaktifkan kolam/paket lama yang sudah tergantikan katalog supaya formulir tidak menampilkan pilihan ganda.
+
+**Frontend** (ikuti bagian 5). Berkas baru: `vercel.json`, `.vercelignore`; berkas workflow `.github/workflows/deploy.yml` dan `.github/scripts/lapor.py` ikut berubah, jadi token GitHub yang dipakai untuk `git push` harus punya izin **workflow** (lihat Kendala umum).
+
+```bash
+git pull --rebase origin main
+```
+
+Salin semua berkas baru **kecuali** `js/config.js`, `config/app-config.json`, dan folder `assets/brand/`, lalu:
+
+```bash
+git add .
+git commit -m "Pembaruan v1.3.0"
+git push
+```
+
+`?v=` di `index.html`, `VERSI` di `sw.js`, dan `VERSI` di `js/config.js` sudah 1.3.0 — bila Anda tidak menyalin `js/config.js`, ubah sendiri baris `VERSI: '1.2.0'` menjadi `VERSI: '1.3.0'`. Setelah deploy selesai, buka aplikasi lalu tekan **Ctrl+Shift+R** sekali.
+
+Urutan aman: backend dulu, baru frontend. Tampilan 1.3.0 dengan backend 1.2.0 akan menampilkan galat pada menu baru (Laporan Rekap, harga per wilayah) sampai backend diperbarui.
+
+## 8a. Pembaruan dari versi 1.1.0 ke 1.2.0
 
 Data lama tidak diubah. Yang ditambahkan hanya sheet `Info_Kolam` dan kategori **Pemasukan Lain** (hanya bila belum ada kategori Pemasukan manual).
 
@@ -280,6 +381,8 @@ Sheet lama (`AntrianNotif`, `BlastWA`, `CRM_*`, `DE_*`) dan folder `Dokumen`/`Te
 - Dibangun: seluruh P0 & P1 PRD, Tutup Bulan (P2), email ringkas ke Owner (P2), dan menu **Analitik** baru. Laporan kas bulanan & rekap honor dapat diunduh PDF/Excel dari halaman Arus Kas dan Honor Pelatih (PRD 4.5).
 - Versi 1.1.0 menghapus modul Dokumen (kwitansi, slip, sertifikat, PIN & QR verifikasi) serta CRM & WhatsApp Fonnte, supaya sesuai PRD v1.1.
 - Versi 1.2.0 menambah kelola kategori kas, pesan WhatsApp cepat (wa.me, dikirim manual oleh Admin), filter perhatian cepat, info kolam harian, simpan instan, dan cache jadwal pelatih. Cache tanpa sinyal hanya untuk **melihat** jadwal Hari Ini; pengiriman absensi tetap butuh koneksi.
+- Versi 1.3.0 menambah wilayah, harga per wilayah & tier kolam, multi-rekening, pembayaran per peserta + link pelunasan (wajib lunas, tanpa DP), atur peserta paket berjalan, masa berlaku per paket, honor per wilayah + bonus target, data kesehatan, jam fleksibel, foto profil, Laporan Rekapitulasi, dan dukungan Vercel. Tetap **tanpa** WhatsApp gateway: semua pesan dikirim manual lewat wa.me.
+- Asumsi 1.3.0 yang bisa diubah Owner kapan saja: tarif **HV Trial** = tarif Trial wilayahnya (Bandung Rp40.000, Jakarta Rp150.000); honor memakai wilayah lokasi paket/sesi, bukan wilayah domisili pelatih; **tipe air** kolam nyata dikosongkan dan perlu diisi Admin (contoh di mode demo hanya ilustrasi).
 - Gambar referensi dipakai sebagai acuan gaya. Fitur yang hanya ada di gambar dan tidak ada di PRD **tidak** dibangun: PIN di setiap simpan, pencocokan mutasi BCA, saldo multi-rekening, geo-tagging, alamat IP di log, penjadwal otomatis, kapasitas lajur/suhu kolam, dan aturan "batal < 4 jam = Hangus".
 - Belum ada: mode gelap (J4) dan pengecualian izin per akun (A6, P2).
 - Sesi login tidak ikut berpindah antarperangkat. Apps Script tidak bisa membaca IP, jadi pembatasan login berlaku per username/kode akses.

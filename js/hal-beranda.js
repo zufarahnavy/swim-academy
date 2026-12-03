@@ -7,13 +7,29 @@
   var WARNA = { masuk: '#0369A1', keluar: '#C2410C', baru: '#0369A1', perpanjangan: '#C2410C', trial: '#0D9488', ini: '#0369A1', lalu: '#0D9488' };
   W.WARNA_GRAFIK = WARNA;
 
+  /* Jarak ke bonus target sesi bulanan (Rekap Honor & Rekap Saya) */
+  function tierBerikut(sesi, target) { return (target || []).slice().sort(function (a, b) { return a.min - b.min; }).filter(function (t) { return sesi < t.min; })[0]; }
+  W.sisaTarget = function (sesi, target, nominal) {
+    var t = tierBerikut(sesi, target);
+    if (!target || !target.length) return 'Tanpa bonus target';
+    if (!t) return 'Target tertinggi tercapai';
+    return 'Kurang ' + (t.min - sesi) + ' sesi ke bonus' + (nominal !== false && t.bonus ? ' ' + F.rp(t.bonus) : '');
+  };
+  W.progresTarget = function (sesi, target, nominal) {
+    if (!target || !target.length) return '';
+    var urut = target.slice().sort(function (a, b) { return a.min - b.min; }), puncak = urut[urut.length - 1].min, pct = Math.min(100, Math.round(sesi / puncak * 100));
+    return '<section class="kartu pad mt16"><div class="baris ujung"><b class="baris" style="gap:6px">' + ik('piala', 'k') + 'Target sesi bulan ini</b><span class="kecil redup">' + e(W.sisaTarget(sesi, target, nominal)) + '</span></div>' +
+      '<div class="target-bar mt12"><span class="isi" style="transform:scaleX(' + (pct / 100) + ')"></span>' + urut.map(function (t) { return '<i style="left:' + Math.round(t.min / puncak * 100) + '%" title="' + t.min + ' sesi"></i>'; }).join('') + '</div>' +
+      '<div class="baris bungkus mt8 kecil" style="gap:6px">' + urut.map(function (t) { var capai = sesi >= t.min && (!t.maks || sesi <= t.maks); return '<span class="chip' + (capai ? ' aktif' : '') + '">' + t.min + (t.maks ? '–' + t.maks : '+') + ' sesi' + (nominal !== false && t.bonus ? ' = ' + F.rp(t.bonus) : '') + '</span>'; }).join('') + '</div></section>';
+  };
+
   /* Kartu sesi ringkas — dipakai Beranda, Absensi, Portal Pelatih */
   W.kartuSesi = function (x, o) {
     o = o || {}; var r = x.enr || {}, a = x.absen, j = UI2.jenis(r.kategori);
     var nama = (r.peserta || []).map(function (p) { return p.nama; }).join(' & ') || '-';
     var stAbsen = a ? '<span class="status ' + (a.dihitung ? 'ok' : 'info') + '">' + ik('cek', 'k') + (a.dihitung ? 'Tercatat' : 'Izin') + '</span>' : x.batas && !x.batas.boleh ? '<span class="status habis">' + ik('gembok', 'k') + 'Terkunci</span>' : '<span class="status warn">Belum diabsen</span>';
     return '<div class="sesi ' + j + (a ? ' selesai' : '') + (o.klik ? ' klik' : '') + '"' + (o.klik ? ' data-a="' + o.klik + '" data-enr="' + e(x.enr_id) + '" tabindex="0" role="button"' : '') + (o.i != null ? ' style="--i:' + o.i + '"' : '') + '>' +
-      '<div class="baris ujung"><span class="jam">' + e(x.jam_mulai || '—') + (x.jam_selesai ? '<span class="redup" style="font-weight:500;font-size:13px"> – ' + e(x.jam_selesai) + '</span>' : '') + '</span>' + stAbsen + '</div>' +
+      '<div class="baris ujung"><span class="jam">' + e(x.jam_mulai || (x.fleksibel ? 'Fleksibel' : '—')) + (x.jam_selesai ? '<span class="redup" style="font-weight:500;font-size:13px"> – ' + e(x.jam_selesai) + '</span>' : '') + '</span>' + stAbsen + '</div>' +
       '<div class="baris bungkus" style="gap:6px">' + UI2.lencana(r.kategori) + '<span class="nama satu-baris">' + e(nama) + '</span></div>' +
       '<div class="meta baris bungkus" style="gap:10px"><span class="baris" style="gap:4px">' + ik('peluit', 'k') + e(x.pelatih || r.pelatih) + '</span><span class="baris" style="gap:4px">' + ik(r.lokasi === 'Home Visit' ? 'rumah' : 'pin', 'k') + e(r.lokasi === 'Home Visit' ? 'Home Visit · ' + (r.kolam_singkat || '') : r.kolam) + '</span><span class="baris" style="gap:4px">' + ik('absen', 'k') + (r.sesi_terpakai || 0) + '/' + (r.sesi_total || 0) + '</span></div>' +
       (a && o.detail !== false ? '<div class="kecil redup">' + a.peserta.map(function (p) { return e(p.nama.split(' ')[0]) + ': <b>' + e(p.status) + '</b>'; }).join(' · ') + ' · ' + e(F.jam(a.waktu_server)) + ' WIB' + (a.via_buka_kunci ? ' · via buka kunci' : '') + '</div>' : '') +
@@ -83,9 +99,10 @@
   /* Detail sesi (laci) */
   W.detailSesi = function (x, bisa) {
     var r = x.enr, a = x.absen;
-    MR.UI.laci({ judul: (r.peserta || []).map(function (p) { return p.nama; }).join(' & '), sub: e(r.paket) + ' · ' + e(x.jam_mulai || '') + (x.jam_selesai ? '–' + e(x.jam_selesai) : ''), isi:
+    MR.UI.laci({ judul: (r.peserta || []).map(function (p) { return p.nama; }).join(' & '), sub: e(r.paket) + ' · ' + e(x.jam_mulai || (x.fleksibel ? 'Jam fleksibel' : '')) + (x.jam_selesai ? '–' + e(x.jam_selesai) : ''), isi:
       '<div class="baris bungkus">' + UI2.lencana(r.kategori) + UI2.sisaChip(r) + '</div><div class="mt16">' + UI2.progres(r) + '</div>' +
-      '<div class="grid g2 mt16">' + [['Pelatih', x.pelatih], ['Lokasi', r.lokasi === 'Home Visit' ? 'Home Visit (' + r.kolam + ')' : r.kolam], ['Mulai paket', F.tgl(r.tgl_mulai)], ['Sisa sesi', r.sisa + ' sesi']].map(function (y) { return '<div><div class="kecil redup">' + y[0] + '</div><b>' + e(y[1]) + '</b></div>'; }).join('') + '</div>' +
+      '<div class="grid g2 mt16">' + [['Pelatih', x.pelatih + (a && a.pengganti ? ' (inval: ' + a.pengganti + ')' : '')], ['Lokasi', (r.lokasi === 'Home Visit' ? 'Home Visit (' + r.kolam + ')' : r.kolam) + (r.tipe_air ? ' · ' + r.tipe_air : '')], ['Mulai paket', F.tgl(r.tgl_mulai)], ['Sisa sesi', r.sisa + ' sesi' + (r.tgl_kedaluwarsa ? ' · s.d. ' + F.tgl(r.tgl_kedaluwarsa) : '')]].map(function (y) { return '<div><div class="kecil redup">' + y[0] + '</div><b>' + e(y[1]) + '</b></div>'; }).join('') + '</div>' +
+      (r.peserta || []).map(function (p) { return p.kesehatan ? W.kartuKesehatan(p.kesehatan, 'mt12').replace('<b class="kecil">Kesehatan & pengalaman</b>', '<b class="kecil">' + e(p.nama) + ' — kesehatan & pengalaman</b>') : ''; }).join('') +
       '<hr class="garis"><b>Absensi hari ini</b>' + (a ? '<div class="daftar-ikon mt8">' + a.peserta.map(function (p) { return '<div class="item-ikon">' + UI2.avatar(p.nama, 'kecil') + '<b class="kecil tumbuh">' + e(p.nama) + '</b>' + UI2.status(p.status) + '</div>'; }).join('') + '</div><p class="kecil redup mt8">Pertemuan ke-' + a.pertemuan_ke + ' · disimpan ' + e(F.waktu(a.waktu_server)) + ' WIB oleh ' + e(a.oleh) + (a.via_buka_kunci ? ' (via buka kunci)' : '') + '</p>'
         : '<div class="peringatan ' + (x.batas.boleh ? 'warn' : 'bahaya') + ' mt8">' + ik(x.batas.boleh ? 'jam' : 'gembok') + '<div><b>' + (x.batas.boleh ? 'Belum diabsen' : 'Terkunci') + '</b>' + e(x.batas.boleh ? 'Pelatih dapat mengisi sampai ' + x.batas.jam_batas + ' WIB.' : x.batas.alasan) + '</div></div>'),
       kaki: '<a class="btn" href="#/siswa?id=' + e((r.peserta[0] || {}).siswa_id) + '">' + ik('orang', 'k') + 'Profil siswa</a><a class="btn primer" href="#/absensi?tanggal=' + e(x.batas.tanggal) + '">' + ik('absen', 'k') + 'Buka di Absensi</a>' }).on('click', 'a', function (t, ev) { MR.UI.tutupSemua(); });
@@ -117,7 +134,7 @@
         '<button type="button" class="btn kecil" data-a="siswa" data-id="' + e(r.siswa_id) + '">' + ik('kanan', 'k') + '<span class="sembunyi-hp">Detail</span></button>');
     }).join('');
     if (v === 'belum') list = ph.belum_absen.map(function (r) {
-      return baris('<span class="ubin biru" style="width:40px;height:40px">' + ik('jam', 'k') + '</span>', e(r.jam_mulai + '–' + r.jam_selesai) + ' · ' + e(r.nama), 'Coach ' + e(r.pelatih) + ' · ' + e(r.kolam || '') + ' · jam mulai sudah lewat',
+      return baris('<span class="ubin biru" style="width:40px;height:40px">' + ik('jam', 'k') + '</span>', e(r.jam_mulai ? r.jam_mulai + '–' + r.jam_selesai : 'Fleksibel') + ' · ' + e(r.nama), 'Coach ' + e(r.pelatih) + ' · ' + e(r.kolam || '') + ' · jam mulai sudah lewat',
         '<a class="btn kecil" href="#/absensi">' + ik('absen', 'k') + '<span class="sembunyi-hp">Absensi</span></a>');
     }).join('');
     var kosong = { perlu: ['Tidak ada yang mendesak', 'Semua paket masih aman.'], habis3: ['Tidak ada paket HABIS > 3 hari', 'Semua paket HABIS sudah ditindaklanjuti.'], absen2: ['Tidak ada pola absen beruntun', 'Belum ada siswa yang Izin/Hangus 2x berturut-turut.'], belum: ['Semua sesi yang sudah mulai telah diabsen', 'Sesi berikutnya akan muncul di sini bila terlambat diabsen.'] }[v];
@@ -137,6 +154,7 @@
     return MR.UI.kerja(tombol, function () { return API.T('daftar.linkBuat', { tipe: 'perpanjangan', enr_id: enrId, hari: 7 }); }).then(function (r) { W.tampilLink(r); }).catch(function () { });
   };
   W.urlDaftar = function (token) { return location.href.split('#')[0] + '#/daftar/' + token; };
+  W.urlLunas = function (token) { return location.href.split('#')[0] + '#/lunas/' + token; };
   W.urlPortal = function () { return location.href.split('#')[0].split('?')[0]; };
   W.tampilLink = function (r) {
     var url = W.urlDaftar(r.token), u = r.untuk;
@@ -184,7 +202,7 @@
             '<section class="kartu masuk-3"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>Paket baru, perpanjangan & trial</h2><p>Jumlah paket dimulai per bulan</p></div></div><div class="kartu-isi"><div id="g-siswa"></div></div></section>' +
           '</div>' +
           '<div class="grid g3 bawah3 mt16">' +
-            '<section class="kartu masuk-4"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>Pendapatan per kategori</h2><p>Privat, Couple, Kelas, Trial, Home Visit</p></div></div><div class="kartu-isi">' + Grafik.batangH(d.perKategori.map(function (x) { return { nama: x.nama, nilai: x.nilai, persen: x.persen, warna: Grafik.warnaJenis(x.nama), lencana: /^(HV )?(Privat|Couple|Kelas|Trial)$/.test(x.nama) ? '<i style="width:8px;height:8px;border-radius:2px;flex:none;background:' + Grafik.warnaJenis(x.nama) + '"></i>' : '' }; }), { fmt: F.rpR }) + '</div></section>' +
+            '<section class="kartu masuk-4"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>Pendapatan per kategori</h2><p>Privat, Couple, Kelas, Trial, Baby Swim, Hydrotherapy, Home Visit</p></div></div><div class="kartu-isi">' + Grafik.batangH(d.perKategori.map(function (x) { return { nama: x.nama, nilai: x.nilai, persen: x.persen, warna: Grafik.warnaJenis(x.nama), lencana: /^(HV )?(Privat|Couple|Kelas|Trial|Baby Swim|Hydrotherapy)$/.test(x.nama) ? '<i style="width:8px;height:8px;border-radius:2px;flex:none;background:' + Grafik.warnaJenis(x.nama) + '"></i>' : '' }; }), { fmt: F.rpR }) + '</div></section>' +
             '<section class="kartu masuk-4"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>Pendapatan per kolam</h2><p>Lokasi acuan paket</p></div></div><div class="kartu-isi">' + Grafik.batangH(d.perKolam.map(function (x) { return { nama: x.nama, nilai: x.nilai, persen: x.persen, warna: 'var(--merek)' }; }), { fmt: F.rpR }) + '</div></section>' +
             '<section class="kartu masuk-4"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>Paket terlaris</h2><p>Berdasarkan pendapatan</p></div></div><div class="kartu-isi">' + Grafik.batangH(d.perPaket.slice(0, 7).map(function (x) { return { nama: x.nama + ' · ' + x.jumlah + '×', nilai: x.nilai, warna: Grafik.warnaJenis(x.kategori) }; }), { fmt: F.rpR }) + '</div></section>' +
           '</div>' +

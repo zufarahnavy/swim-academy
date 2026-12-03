@@ -186,20 +186,30 @@
       var st = ctx.st; st.bulan = st.bulan || UI2.bulanIni();
       return API.Q('honor.rekap', { bulan: st.bulan }).then(function (d) {
         if (ctx.basi()) return;
-        ctx.el.innerHTML = '<div class="kepala-hal"><div class="judul"><h1>Rekap Honor Pelatih</h1><p>Dihitung otomatis dari absensi yang dihitung × tarif per kategori sesi (tarif khusus pelatih diutamakan).</p></div><div class="aksi">' + UI2.pilihBulan(st.bulan) +
+        var multiWil = {}; d.pelatih.forEach(function (p) { p.kategori.forEach(function (k) { multiWil[k.wilayah || '-'] = 1; }); }); multiWil = Object.keys(multiWil).length > 1;
+        ctx.el.innerHTML = '<div class="kepala-hal"><div class="judul"><h1>Rekap Honor Pelatih</h1><p>Honor sesi = absensi yang dihitung × tarif wilayah per kategori (tarif khusus pelatih diutamakan), ditambah bonus target sesi bulanan.</p></div><div class="aksi">' + UI2.pilihBulan(st.bulan) +
           (Sesi.punya('laporan.ekspor') ? '<button type="button" class="btn" data-a="excel">' + ik('unduh') + 'Excel</button><button type="button" class="btn" data-a="pdf">' + ik('cetak') + 'PDF</button>' : '') +
           '</div></div>' +
           (d.tertutup ? '<div class="peringatan info">' + ik('gembok') + '<div><b>Bulan sudah ditutup</b>Rekap ini terkunci dan sesuai ringkasan tutup bulan.</div></div>' : '') +
-          '<div class="grid g4 kpi-baris stagger mt16">' + UI2.kpi({ i: 0, label: 'Total honor', nilai: F.rpR(d.total), rp: true, ikon: 'koin', warna: 'hijau' }) + UI2.kpi({ i: 1, label: 'Sesi dihitung', nilai: d.total_sesi, ikon: 'absen' }) + UI2.kpi({ i: 2, label: 'Pelatih bertugas', nilai: d.pelatih.length, ikon: 'peluit', warna: 'ungu' }) + UI2.kpi({ i: 3, label: 'Rata-rata per pelatih', nilai: F.rpR(d.pelatih.length ? d.total / d.pelatih.length : 0), rp: true, ikon: 'orang' }) + '</div>' +
+          '<div class="grid g4 kpi-baris stagger mt16">' + UI2.kpi({ i: 0, label: 'Total honor', nilai: F.rpR(d.total), rp: true, ikon: 'koin', warna: 'hijau', sub: 'Sesi ' + F.rpR(d.honor_sesi || 0) + ' + bonus ' + F.rpR(d.bonus || 0) }) + UI2.kpi({ i: 1, label: 'Sesi dihitung', nilai: d.total_sesi, ikon: 'absen' }) + UI2.kpi({ i: 2, label: 'Bonus target', nilai: F.rpR(d.bonus || 0), rp: true, ikon: 'piala', warna: 'oranye', sub: d.pelatih.filter(function (p) { return p.bonus > 0; }).length + ' pelatih mencapai target' }) + UI2.kpi({ i: 3, label: 'Pelatih bertugas', nilai: d.pelatih.length, ikon: 'peluit', warna: 'ungu' }) + '</div>' +
+          (d.bonus_target && d.bonus_target.length ? '<div class="baris bungkus mt12 kecil redup" style="gap:6px">' + ik('piala', 'k') + 'Bonus target: ' + d.bonus_target.map(function (t) { return '<span class="chip">' + t.min + (t.maks ? '–' + t.maks : '+') + ' sesi = ' + F.rp(t.bonus) + '</span>'; }).join('') + '</div>' : '') +
           (d.bolehTarif ? '<p class="kecil redup mt12">' + ik('info', 'k') + ' Ubah tarif di <a href="#/harga">Harga, Tarif & Aturan</a>. Perubahan berlaku sesuai tanggal mulai, bukan mundur.</p>' : '') +
           (d.pelatih.length ? '<div class="grid g2 mt16 stagger">' + d.pelatih.map(function (p, i) {
             return '<div class="kartu pad klik" data-a="buka" data-id="' + e(p.coach_id) + '" tabindex="0" role="button" style="--i:' + i + '"><div class="baris">' + UI2.avatar(p.nama) + '<div class="tumpuk tumbuh"><b>' + e(p.nama) + '</b><span class="kecil redup">' + e(p.lisensi || 'Tanpa lisensi') + ' · ' + p.total_sesi + ' sesi</span></div><b class="nominal" style="font:800 18px var(--f-judul)">' + F.rp(p.total) + '</b></div>' +
-              '<div class="tumpuk mt12" style="gap:6px">' + p.kategori.map(function (k) { return '<div class="baris ujung kecil"><span class="baris" style="gap:6px">' + UI2.lencana(k.kategori) + (k.khusus ? '<span class="status ungu polos">Tarif khusus</span>' : '') + '</span><span class="angka">' + k.sesi + ' × ' + F.rp(k.tarif) + ' = <b>' + F.rp(k.subtotal) + '</b></span></div>'; }).join('') + '</div></div>';
+              '<div class="tumpuk mt12" style="gap:6px">' + p.kategori.map(function (k) { return '<div class="baris ujung kecil"><span class="baris bungkus" style="gap:6px">' + UI2.lencana(k.kategori) + (k.wilayah && multiWil ? '<span class="tag-kecil">' + e(k.wilayah) + '</span>' : '') + (k.khusus ? '<span class="status ungu polos">Tarif khusus</span>' : '') + '</span><span class="angka">' + k.sesi + ' × ' + F.rp(k.tarif) + ' = <b>' + F.rp(k.subtotal) + '</b></span></div>'; }).join('') +
+              '<div class="baris ujung kecil garis-atas"><span class="baris" style="gap:6px">' + ik('piala', 'k') + 'Bonus target' + (p.bonus_tier ? ' <span class="status ok polos">' + p.bonus_tier.min + (p.bonus_tier.maks ? '–' + p.bonus_tier.maks : '+') + ' sesi</span>' : '') + '</span><b class="angka">' + (p.bonus ? F.rp(p.bonus) : '<span class="redup">' + W.sisaTarget(p.total_sesi, d.bonus_target) + '</span>') + '</b></div></div>' + '</div>';
           }).join('') + '</div>' : '<div class="kartu pad mt16">' + MR.UI.kosong('Belum ada sesi dihitung', 'Rekap muncul setelah pelatih mengisi absensi.') + '</div>');
         ctx.on('change', '[name=bulan]', function (i) { if (i.value) { st.bulan = i.value; R.tampilkan({ diam: true, bingkai: true }); } });
         ctx.aksi({
           buka: function (t) { var p = d.pelatih.filter(function (x) { return x.coach_id === t.dataset.id; })[0]; if (p) rincianHonor(p, d); },
-          excel: function () { Xlsx.unduh('Honor_Pelatih_' + d.bulan, [{ nama: 'Rekap', kolom: ['Pelatih', 'Lisensi', 'Sesi', 'Total'], baris: d.pelatih.map(function (p) { return [p.nama, p.lisensi, p.total_sesi, p.total]; }) }, { nama: 'Rincian', kolom: ['Pelatih', 'Tanggal', 'Kategori', 'Kolam', 'Peserta', 'Tarif', 'Sesi lebih'], baris: [].concat.apply([], d.pelatih.map(function (p) { return p.rincian.map(function (r) { return [p.nama, r.tanggal, r.kategori, r.kolam, r.peserta, r.tarif, r.sesi_lebih ? 'Ya' : '']; }); })) }]); },
+          excel: function () {
+            var tier = function (p) { return p.bonus_tier ? p.bonus_tier.min + (p.bonus_tier.maks ? '–' + p.bonus_tier.maks : '+') + ' sesi' : '-'; };
+            Xlsx.unduh('Honor_Pelatih_' + d.bulan, [
+              { nama: 'Rekap', kolom: ['Pelatih', 'Lisensi', 'Sesi dihitung', 'Honor sesi', 'Target tercapai', 'Bonus target', 'Total honor'], baris: d.pelatih.map(function (p) { return [p.nama, p.lisensi, p.total_sesi, p.honor_sesi, tier(p), p.bonus, p.total]; }).concat([['TOTAL', '', d.total_sesi, d.honor_sesi, '', d.bonus, d.total]]) },
+              { nama: 'Per kategori', kolom: ['Pelatih', 'Kategori sesi', 'Wilayah', 'Sesi', 'Tarif', 'Subtotal', 'Tarif khusus'], baris: [].concat.apply([], d.pelatih.map(function (p) { return p.kategori.map(function (k) { return [p.nama, k.kategori, k.wilayah, k.sesi, k.tarif, k.subtotal, k.khusus ? 'Ya' : '']; }); })) },
+              { nama: 'Rincian', kolom: ['Pelatih', 'Tanggal', 'Kategori', 'Wilayah', 'Kolam', 'Peserta', 'Tarif', 'Catatan inval'], baris: [].concat.apply([], d.pelatih.map(function (p) { return p.rincian.map(function (r) { return [p.nama, r.tanggal, r.kategori, r.wilayah || '', r.kolam, r.peserta, r.tarif, r.pengganti || '']; }); })) },
+              { nama: 'Aturan bonus', kolom: ['Dari (sesi)', 'Sampai (sesi)', 'Bonus'], baris: (d.bonus_target || []).map(function (t) { return [t.min, t.maks || 'tanpa batas', t.bonus]; }) }]);
+          },
           pdf: function (b) { MR.UI.kerja(b, function () { return API.Q('laporan.buat', { jenis: 'honor', bulan: d.bulan }, { segar: true }); }).then(unduhPdf).catch(function () { }); },
         });
         ctx.nanti(function () { UI2.hidupkan(ctx.el); });
@@ -208,8 +218,93 @@
   });
   function rincianHonor(p, d) {
     var m = MR.UI.laci({ lebar: true, judul: p.nama, sub: 'Rincian honor ' + e(F.bulan(d.bulan)) + ' · ' + p.total_sesi + ' sesi · ' + F.rp(p.total), isi:
-      UI2.tabel({ baris: p.rincian, kolom: [{ label: 'Tanggal', f: function (r) { return e(F.tglHari(r.tanggal)); } }, { label: 'Kategori', f: function (r) { return UI2.lencana(r.kategori) + (r.sesi_lebih ? ' <span class="status warn polos">lebih</span>' : ''); } }, { label: 'Peserta', k: 'peserta' }, { label: 'Kolam', k: 'kolam' }, { label: 'Tarif', kanan: true, f: function (r) { return '<span class="nominal">' + F.rp(r.tarif) + '</span>'; } }] }),
+      '<div class="grid g3 ringkas-honor">' + [['Honor sesi', F.rp(p.honor_sesi)], ['Bonus target', p.bonus ? F.rp(p.bonus) : W.sisaTarget(p.total_sesi, d.bonus_target)], ['Total honor', F.rp(p.total)]].map(function (x) { return '<div class="kartu pad"><div class="kecil redup">' + x[0] + '</div><b class="nominal">' + e(x[1]) + '</b></div>'; }).join('') + '</div><div class="mt16"></div>' +
+      UI2.tabel({ baris: p.rincian, kolom: [{ label: 'Tanggal', f: function (r) { return e(F.tglHari(r.tanggal)); } }, { label: 'Kategori', f: function (r) { return UI2.lencana(r.kategori) + (r.sesi_lebih ? ' <span class="status warn polos">lebih</span>' : ''); } }, { label: 'Peserta', f: function (r) { return e(r.peserta) + (r.pengganti ? '<div class="kecil redup">' + ik('info', 'k') + ' ' + e(r.pengganti) + '</div>' : ''); } }, { label: 'Kolam', f: function (r) { return e(r.kolam) + (r.wilayah ? '<div class="kecil redup">' + e(r.wilayah) + '</div>' : ''); } }, { label: 'Tarif', kanan: true, f: function (r) { return '<span class="nominal">' + F.rp(r.tarif) + '</span>'; } }] }),
       kaki: '<button type="button" class="btn" data-tutup>Tutup</button>' });
+  }
+
+
+  /* ================= Laporan Rekapitulasi (v1.3): harian · bulanan · tahunan ================= */
+  R.daftar('laporan', {
+    judul: 'Laporan Rekapitulasi', kerangka: 'dashboard', peran: OA,
+    render: function (ctx) {
+      var st = ctx.st; st.mode = st.mode || 'harian'; st.tanggal = st.tanggal || UI2.hariIni(); st.bulan = st.bulan || UI2.bulanIni(); st.tahun = st.tahun || UI2.hariIni().slice(0, 4);
+      var arg = function () { return st.mode === 'harian' ? { mode: 'harian', tanggal: st.tanggal } : st.mode === 'bulanan' ? { mode: 'bulanan', bulan: st.bulan } : { mode: 'tahunan', tahun: st.tahun }; };
+      return API.Q('laporan.rekap', arg()).then(function (r) {
+        if (ctx.basi()) return;
+        var th = Number(r.hariIni.slice(0, 4)), tahunOps = []; for (var y = th; y >= th - 4; y--) tahunOps.push(String(y));
+        var pilih = st.mode === 'harian' ? '<input class="inp" type="date" name="tanggal" value="' + e(st.tanggal) + '" max="' + e(r.hariIni) + '" style="width:auto">' : st.mode === 'bulanan' ? UI2.pilihBulan(st.bulan) : '<select class="inp" name="tahun" style="width:auto">' + tahunOps.map(function (x) { return '<option' + (x === st.tahun ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>';
+        ctx.el.innerHTML = '<div class="kepala-hal"><div class="judul"><h1>Laporan Rekapitulasi</h1><p>Pratinjau langsung dari data terbaru. ' + (r.bisa.kas ? '' : 'Bagian kas tidak ditampilkan (butuh izin Arus Kas). ') + (r.bisa.honor ? '' : 'Bagian honor tidak ditampilkan (butuh izin Rekap Honor).') + '</p></div><div class="aksi">' +
+            (r.bisa.ekspor ? '<button type="button" class="btn" data-a="excel">' + ik('unduh') + 'Unduh Excel</button><button type="button" class="btn primer" data-a="pdf">' + ik('cetak') + 'Unduh PDF</button>' : '') + '</div></div>' +
+          '<div class="baris bungkus" style="gap:10px">' + UI2.seg('mode', [{ v: 'harian', label: 'Harian', ikon: 'kalender' }, { v: 'bulanan', label: 'Bulanan', ikon: 'grafik' }, { v: 'tahunan', label: 'Tahunan', ikon: 'data' }], st.mode) + pilih + '<span class="kecil redup">' + e(r.label) + '</span></div>' +
+          '<div id="isi-laporan" class="mt16">' + (r.mode === 'harian' ? isiHarian(r) : r.mode === 'bulanan' ? isiBulanan(r) : isiTahunan(r)) + '</div>';
+        function ganti() { R.tampilkan({ diam: true, bingkai: true }); }
+        ctx.on('seg', '.seg[data-seg=mode]', function (s, ev) { st.mode = ev.detail.v; ganti(); });
+        ctx.on('change', '[name=tanggal]', function (i) { if (i.value) { st.tanggal = i.value; ganti(); } });
+        ctx.on('change', '[name=bulan]', function (i) { if (i.value) { st.bulan = i.value; ganti(); } });
+        ctx.on('change', '[name=tahun]', function (i) { st.tahun = i.value; ganti(); });
+        ctx.aksi({
+          pdf: function (b) { MR.UI.kerja(b, function () { return API.Q('laporan.buat', Object.assign({ jenis: 'rekap' }, arg()), { segar: true }); }).then(unduhPdf).catch(function () { }); },
+          excel: function () { Xlsx.unduh('Laporan_' + r.mode + '_' + r.periode, excelRekap(r)); }
+        });
+        ctx.nanti(function () {
+          UI2.hidupkan(ctx.el);
+          var g = ctx.el.querySelector('#g-tahunan'); if (!g) return;
+          var lbl = r.bulan.map(function (x) { return x.nama.slice(0, 3); });
+          if (r.bisa.kas) Grafik.kolom(g, { label: lbl, seri: [{ nama: 'Pemasukan', warna: '#0369A1', nilai: r.bulan.map(function (x) { return x.masuk; }) }, { nama: 'Pengeluaran', warna: '#C2410C', nilai: r.bulan.map(function (x) { return x.keluar; }) }], fmt: F.rp, judul: 'Pemasukan dan pengeluaran per bulan ' + r.periode });
+          else Grafik.kolom(g, { label: lbl, seri: [{ nama: 'Sesi dihitung', warna: '#0369A1', nilai: r.bulan.map(function (x) { return x.sesi; }) }], judul: 'Sesi dihitung per bulan ' + r.periode });
+          var g2 = ctx.el.querySelector('#g-tahunan-siswa');
+          if (g2) Grafik.kolom(g2, { label: lbl, seri: [{ nama: 'Pendaftaran baru', warna: '#0369A1', nilai: r.bulan.map(function (x) { return x.pendaftaran_baru; }) }, { nama: 'Perpanjangan', warna: '#C2410C', nilai: r.bulan.map(function (x) { return x.perpanjangan; }) }], judul: 'Pendaftaran & perpanjangan per bulan' });
+        });
+      });
+    }
+  });
+  function kpiRp(i, label, v, ikon, warna, sub) { return UI2.kpi({ i: i, label: label, nilai: F.rpR(v), rp: true, ikon: ikon, warna: warna, sub: sub }); }
+  function isiHarian(r) {
+    var k = r.ringkas, h = k.hadir;
+    return '<div class="grid g4 kpi-baris stagger">' + UI2.kpi({ i: 0, label: 'Sesi terjadwal', nilai: k.sesi, ikon: 'kalender' }) + UI2.kpi({ i: 1, label: 'Sudah diabsen', nilai: k.diabsen, ikon: 'absen', warna: 'hijau', sub: k.dihitung + ' dihitung honor' }) + UI2.kpi({ i: 2, label: 'Belum diabsen', nilai: k.belum, ikon: 'jam', warna: k.belum ? 'oranye' : 'navy' }) + UI2.kpi({ i: 3, label: 'Hadir · Izin · Hangus', nilai: h.Hadir + ' · ' + h.Izin + ' · ' + h.Hangus, ikon: 'orang2', warna: 'ungu', sub: 'Pendaftaran masuk ' + r.pendaftaran.masuk + ' · diverifikasi ' + r.pendaftaran.diverifikasi }) + '</div>' +
+      '<section class="kartu mt16"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>Sesi / pertemuan</h2><p>' + r.sesi.length + ' sesi terjadwal</p></div></div>' +
+        UI2.tabel({ baris: r.sesi, kosong: 'Tidak ada sesi terjadwal', kosongSub: 'Tidak ada jadwal pada tanggal ini.', kolom: [{ label: 'Jam', f: function (x) { return '<b class="angka">' + e(x.jam) + '</b>'; } }, { label: 'Peserta', f: function (x) { return '<div class="tumpuk"><b>' + e(x.peserta) + '</b><small class="redup">' + e(x.paket) + (x.pertemuan_ke ? ' · pertemuan ke-' + x.pertemuan_ke : '') + '</small></div>'; } }, { label: 'Kategori', f: function (x) { return UI2.lencana(x.kategori); } }, { label: 'Pelatih', f: function (x) { return e(x.pelatih) + (x.pengganti ? '<div class="kecil redup">inval: ' + e(x.pengganti) + '</div>' : ''); } }, { label: 'Kolam', f: function (x) { return e(x.kolam) + (x.wilayah ? '<div class="kecil redup">' + e(x.wilayah) + '</div>' : ''); } }, { label: 'Status', f: function (x) { return '<span class="status ' + (x.status === 'Dihitung' ? 'ok' : x.status === 'Belum diabsen' ? 'warn' : 'info') + '">' + e(x.status) + '</span>'; } }] }) + '</section>' +
+      (r.kas ? '<section class="kartu mt16"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>Transaksi kas hari ini</h2><p>Masuk ' + F.rp(r.kas.ringkas.masuk) + ' · Keluar ' + F.rp(r.kas.ringkas.keluar) + ' · Bersih <b class="' + (r.kas.ringkas.saldo >= 0 ? 'naik' : 'turun') + '">' + F.rp(r.kas.ringkas.saldo) + '</b></p></div></div>' +
+        UI2.tabel({ baris: r.kas.rows, kosong: 'Tidak ada transaksi', kosongSub: 'Belum ada transaksi kas pada tanggal ini.', kolom: [{ label: 'Kategori', f: function (t) { return '<span class="tag-kecil">' + e(t.kategori) + '</span>'; } }, { label: 'Uraian', f: function (t) { return '<div class="tumpuk"><b>' + e(t.nama) + '</b>' + (t.penjelasan ? '<small class="redup">' + e(t.penjelasan) + '</small>' : '') + '</div>'; } }, { label: 'Nominal', kanan: true, f: function (t) { return '<span class="nominal ' + (t.tipe === 'Pemasukan' ? 'masuk' : 'keluar') + '">' + (t.tipe === 'Pemasukan' ? '+' : '−') + F.rp(t.nominal) + '</span>'; } }] }) + '</section>' : '');
+  }
+  function isiBulanan(r) {
+    var s = r.sesi, kas = r.kas, hn = r.honor;
+    return '<div class="grid g4 kpi-baris stagger">' + UI2.kpi({ i: 0, label: 'Sesi dihitung', nilai: s.dihitung, ikon: 'absen', sub: s.tidak_dihitung + ' sesi tidak dihitung' }) + UI2.kpi({ i: 1, label: 'Kehadiran', nilai: s.hadir.Hadir, ikon: 'orang2', warna: 'ungu', sub: 'Izin ' + s.hadir.Izin + ' · Hangus ' + s.hadir.Hangus }) + UI2.kpi({ i: 2, label: 'Pendaftaran baru', nilai: r.pendaftaran.baru, ikon: 'tambahOrang', warna: 'hijau' }) + UI2.kpi({ i: 3, label: 'Perpanjangan', nilai: r.pendaftaran.perpanjangan, ikon: 'segar', warna: 'oranye' }) + '</div>' +
+      (kas ? '<div class="grid g4 kpi-baris stagger mt16">' + kpiRp(0, 'Pemasukan', kas.ringkas.masuk, 'naik', 'hijau', kas.ringkas.jumlah + ' transaksi') + kpiRp(1, 'Pengeluaran', kas.ringkas.keluar, 'turun', 'oranye') + kpiRp(2, 'Saldo bulan ini', kas.ringkas.saldo_bulan, 'dompet', kas.ringkas.saldo_bulan >= 0 ? 'hijau' : 'merah') + kpiRp(3, 'Saldo akhir', kas.ringkas.saldo_akhir, 'uang', 'navy', 'Saldo awal ' + F.rpR(kas.ringkas.saldo_awal)) + '</div>' +
+        '<div class="grid g2 mt16"><section class="kartu"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>Pemasukan per kategori</h2></div></div><div class="kartu-isi">' + (kas.pemasukan.length ? Grafik.batangH(kas.pemasukan.map(function (x) { return { nama: x.nama + ' · ' + x.jumlah + '×', nilai: x.nilai, warna: '#0369A1' }; }), { fmt: F.rpR }) : '<p class="kecil redup">Belum ada pemasukan.</p>') + '</div></section>' +
+        '<section class="kartu"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>Pengeluaran per kategori</h2></div></div><div class="kartu-isi">' + (kas.pengeluaran.length ? Grafik.batangH(kas.pengeluaran.map(function (x) { return { nama: x.nama + ' · ' + x.jumlah + '×', nilai: x.nilai, warna: '#C2410C' }; }), { fmt: F.rpR }) : '<p class="kecil redup">Belum ada pengeluaran.</p>') + '</div></section></div>' : '') +
+      '<div class="grid g-1-2 mt16"><section class="kartu"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>Sesi per kategori</h2></div></div>' + UI2.tabel({ baris: s.per_kategori, kosong: 'Belum ada sesi', kosongSub: 'Belum ada sesi dihitung bulan ini.', kolom: [{ label: 'Kategori', f: function (x) { return UI2.lencana(x.kategori); } }, { label: 'Sesi', kanan: true, k: 'sesi' }] }) + '</section>' +
+      (hn ? '<section class="kartu"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>Honor pelatih</h2><p>Termasuk bonus target sesi · total ' + F.rp(hn.total) + '</p></div></div>' + UI2.tabel({ baris: hn.pelatih, kosong: 'Belum ada honor', kosongSub: 'Belum ada sesi dihitung.', kolom: [{ label: 'Pelatih', f: function (x) { return '<div class="tumpuk"><b>' + e(x.nama) + '</b><small class="redup">' + e(x.kategori) + '</small></div>'; } }, { label: 'Sesi', kanan: true, k: 'sesi' }, { label: 'Honor sesi', kanan: true, f: function (x) { return F.rp(x.honor_sesi); } }, { label: 'Bonus', kanan: true, f: function (x) { return x.bonus ? F.rp(x.bonus) : '<span class="redup">—</span>'; } }, { label: 'Total', kanan: true, f: function (x) { return '<b class="nominal">' + F.rp(x.total) + '</b>'; } }] }) + '</section>' : '') + '</div>';
+  }
+  function isiTahunan(r) {
+    var t = r.total, kas = t.masuk !== undefined, hn = t.honor !== undefined;
+    return '<div class="grid g4 kpi-baris stagger">' + UI2.kpi({ i: 0, label: 'Sesi dihitung', nilai: t.sesi, ikon: 'absen' }) + UI2.kpi({ i: 1, label: 'Pendaftaran baru', nilai: t.pendaftaran_baru, ikon: 'tambahOrang', warna: 'hijau', sub: 'Perpanjangan ' + t.perpanjangan }) +
+        (kas ? kpiRp(2, 'Pemasukan', t.masuk, 'naik', 'hijau', 'Pengeluaran ' + F.rpR(t.keluar)) + kpiRp(3, 'Saldo bersih', t.saldo, 'dompet', t.saldo >= 0 ? 'hijau' : 'merah') : '') + (!kas && hn ? kpiRp(2, 'Honor pelatih', t.honor, 'koin', 'ungu') : '') + '</div>' +
+      '<div class="grid g2 mt16"><section class="kartu"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>' + (kas ? 'Arus kas per bulan' : 'Sesi per bulan') + '</h2></div></div><div class="kartu-isi"><div id="g-tahunan"></div></div></section>' +
+      '<section class="kartu"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>Pendaftaran & perpanjangan</h2></div></div><div class="kartu-isi"><div id="g-tahunan-siswa"></div></div></section></div>' +
+      '<section class="kartu mt16"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>Tabel per bulan</h2><p>Angka lengkap di balik grafik</p></div></div>' +
+        UI2.tabel({ baris: r.bulan.concat([Object.assign({ nama: 'Total', total: true }, t)]), kolom: [{ label: 'Bulan', f: function (x) { return '<b>' + e(x.nama) + '</b>'; } }, { label: 'Sesi', kanan: true, k: 'sesi' }, { label: 'Baru', kanan: true, k: 'pendaftaran_baru' }, { label: 'Perpanjangan', kanan: true, k: 'perpanjangan' }]
+          .concat(kas ? [{ label: 'Pemasukan', kanan: true, f: function (x) { return '<span class="nominal masuk">' + F.rp(x.masuk) + '</span>'; } }, { label: 'Pengeluaran', kanan: true, f: function (x) { return '<span class="nominal keluar">' + F.rp(x.keluar) + '</span>'; } }, { label: 'Saldo', kanan: true, f: function (x) { return '<b class="' + (x.saldo >= 0 ? 'naik' : 'turun') + '">' + F.rp(x.saldo) + '</b>'; } }] : [])
+          .concat(hn ? [{ label: 'Honor', kanan: true, f: function (x) { return F.rp(x.honor); } }] : []) }) + '</section>';
+  }
+  function excelRekap(r) {
+    if (r.mode === 'harian') {
+      var sh = [{ nama: 'Ringkasan', kolom: ['Keterangan', 'Nilai'], baris: [['Tanggal', r.periode], ['Sesi terjadwal', r.ringkas.sesi], ['Sudah diabsen', r.ringkas.diabsen], ['Dihitung', r.ringkas.dihitung], ['Belum diabsen', r.ringkas.belum], ['Hadir', r.ringkas.hadir.Hadir], ['Izin', r.ringkas.hadir.Izin], ['Hangus', r.ringkas.hadir.Hangus], ['Pendaftaran masuk', r.pendaftaran.masuk], ['Pendaftaran diverifikasi', r.pendaftaran.diverifikasi]].concat(r.kas ? [['Kas masuk', r.kas.ringkas.masuk], ['Kas keluar', r.kas.ringkas.keluar], ['Kas bersih', r.kas.ringkas.saldo]] : []) },
+        { nama: 'Sesi', kolom: ['Jam', 'Peserta (status)', 'Paket', 'Kategori', 'Pelatih', 'Inval', 'Kolam', 'Wilayah', 'Pertemuan ke', 'Status'], baris: r.sesi.map(function (x) { return [x.jam, x.peserta, x.paket, x.kategori, x.pelatih, x.pengganti || '', x.kolam, x.wilayah || '', x.pertemuan_ke, x.status]; }) }];
+      if (r.kas) sh.push({ nama: 'Kas', kolom: ['ID', 'Tipe', 'Kategori', 'Uraian', 'Keterangan', 'Nominal'], baris: r.kas.rows.map(function (t) { return [t.trx_id, t.tipe, t.kategori, t.nama, t.penjelasan || '', t.nominal]; }) });
+      return sh;
+    }
+    if (r.mode === 'bulanan') {
+      var b = [{ nama: 'Ringkasan', kolom: ['Keterangan', 'Nilai'], baris: [['Periode', r.label], ['Sesi total', r.sesi.total], ['Sesi dihitung', r.sesi.dihitung], ['Sesi tidak dihitung', r.sesi.tidak_dihitung], ['Hadir', r.sesi.hadir.Hadir], ['Izin', r.sesi.hadir.Izin], ['Hangus', r.sesi.hadir.Hangus], ['Pendaftaran baru', r.pendaftaran.baru], ['Perpanjangan', r.pendaftaran.perpanjangan]].concat(r.kas ? [['Pemasukan', r.kas.ringkas.masuk], ['Pengeluaran', r.kas.ringkas.keluar], ['Saldo bulan ini', r.kas.ringkas.saldo_bulan], ['Saldo awal', r.kas.ringkas.saldo_awal], ['Saldo akhir', r.kas.ringkas.saldo_akhir]] : []).concat(r.honor ? [['Total honor pelatih', r.honor.total], ['Bonus target', r.honor.bonus]] : []) },
+        { nama: 'Sesi per kategori', kolom: ['Kategori', 'Sesi dihitung'], baris: r.sesi.per_kategori.map(function (x) { return [x.kategori, x.sesi]; }) }];
+      if (r.kas) b.push({ nama: 'Kas per kategori', kolom: ['Tipe', 'Kategori', 'Transaksi', 'Nominal'], baris: r.kas.pemasukan.map(function (x) { return ['Pemasukan', x.nama, x.jumlah, x.nilai]; }).concat(r.kas.pengeluaran.map(function (x) { return ['Pengeluaran', x.nama, x.jumlah, x.nilai]; })) });
+      if (r.honor) b.push({ nama: 'Honor', kolom: ['Pelatih', 'Rincian kategori', 'Sesi', 'Honor sesi', 'Bonus target', 'Total honor'], baris: r.honor.pelatih.map(function (x) { return [x.nama, x.kategori, x.sesi, x.honor_sesi, x.bonus, x.total]; }).concat([['TOTAL', '', r.honor.total_sesi, r.honor.honor_sesi, r.honor.bonus, r.honor.total]]) });
+      return b;
+    }
+    var kas = r.total.masuk !== undefined, hn = r.total.honor !== undefined;
+    return [{ nama: 'Per bulan', kolom: ['Bulan', 'Sesi dihitung', 'Pendaftaran baru', 'Perpanjangan'].concat(kas ? ['Pemasukan', 'Pengeluaran', 'Saldo bersih'] : []).concat(hn ? ['Honor pelatih'] : []),
+      baris: r.bulan.concat([Object.assign({ nama: 'TOTAL' }, r.total)]).map(function (x) { return [x.nama, x.sesi, x.pendaftaran_baru, x.perpanjangan].concat(kas ? [x.masuk, x.keluar, x.saldo] : []).concat(hn ? [x.honor] : []); }) }];
   }
 
   /* ================= Tutup bulan ================= */

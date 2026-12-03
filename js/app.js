@@ -22,6 +22,7 @@
     { id: 'materi', label: 'Materi Latihan', ikon: 'buku', peran: OA, izin: ['materi.lihat'] },
     { grup: 'Keuangan', id: 'kas', label: 'Arus Kas', ikon: 'dompet', peran: OA, izin: ['kas.lihat'] },
     { id: 'honor', label: 'Honor Pelatih', ikon: 'koin', peran: OA, izin: ['honor.rekap_lihat'] },
+    { id: 'laporan', label: 'Laporan Rekap', ikon: 'cetak', peran: OA, izin: ['laporan.lihat'] },
     { id: 'tutup-bulan', label: 'Tutup Bulan', ikon: 'gembok', peran: OA, izin: ['tutup_bulan'] },
     { grup: 'Pengaturan', id: 'pengaturan', label: 'Pengaturan', ikon: 'slider', peran: OA, izin: ['pengaturan.tampilan', 'pengaturan.master', 'pengaturan.form', 'pengaturan.sinkron', 'absensi.atur_batas'] },
     { id: 'harga', label: 'Harga, Tarif & Aturan', ikon: 'tag', peran: OA },
@@ -39,7 +40,7 @@
   var BAWAH = { owner: ['beranda', 'pendaftaran', 'siswa', 'absensi'], admin: ['beranda', 'pendaftaran', 'siswa', 'absensi'], pelatih: ['hari-ini', 'jadwal-saya', 'materi', 'rekap-saya'], ortu: ['anak', 'jadwal-anak', 'riwayat'] };
   var LABEL_BAWAH = { beranda: 'Beranda', pendaftaran: 'Daftar', siswa: 'Siswa', absensi: 'Absensi', 'hari-ini': 'Hari Ini', 'jadwal-saya': 'Jadwal', materi: 'Materi', 'rekap-saya': 'Rekap', anak: 'Anak', 'jadwal-anak': 'Jadwal', riwayat: 'Riwayat' };
   var BERANDA = { owner: 'beranda', admin: 'beranda', pelatih: 'hari-ini', ortu: 'anak' };
-  var PUBLIK = { masuk: 1, daftar: 1 };
+  var PUBLIK = { masuk: 1, daftar: 1, lunas: 1 };
   App.MENU = MENU;
 
   function bolehMenu(m) {
@@ -101,7 +102,7 @@
     bawah.innerHTML = ids.map(function (id) { var m = MENU.filter(function (x) { return x.id === id; })[0]; return '<a href="#/' + id + '" data-menu="' + id + '"><span class="ik-wadah">' + ik(m.ikon) + '</span>' + e(LABEL_BAWAH[id] || m.label) + '</a>'; }).join('') +
       (OA.indexOf(me.peran) >= 0 ? '<a href="javascript:void 0" data-menu-hp><span class="ik-wadah">' + ik('menu') + '</span>Menu</a>' : '<a href="javascript:void 0" data-a-profil><span class="ik-wadah">' + ik('orang') + '</span>Akun</a>');
     var p = D.getElementById('tb-profil');
-    if (p) p.innerHTML = UI2.avatar(me.nama) + '<span class="tumpuk"><b>' + e(me.nama) + '</b><small>' + e(Inti.NAMA_PERAN[me.peran] || me.peran) + '</small></span>' + ik('bawah', 'k');
+    if (p) p.innerHTML = UI2.avatar(me.nama, '', me.foto_url) + '<span class="tumpuk"><b>' + e(me.nama) + '</b><small>' + e(Inti.NAMA_PERAN[me.peran] || me.peran) + '</small></span>' + ik('bawah', 'k');
     var sr = MR.Router.sekarang; if (sr) MR.Shell.aktifkan(sr.id);
     App.perbaruiLencana();
   };
@@ -186,9 +187,10 @@
   App.profil = function () {
     var me = Sesi.me; if (!me) return;
     var m = MR.UI.laci({ judul: 'Akun Saya', isi:
-      '<div class="baris" style="gap:14px;margin-bottom:18px">' + UI2.avatar(me.nama, 'besar') + '<div class="tumpuk"><b style="font:700 18px var(--f-judul)">' + e(me.nama) + '</b><span class="redup">' + e(Inti.NAMA_PERAN[me.peran]) + (me.username && me.peran !== 'ortu' ? ' · @' + e(me.username) : '') + '</span></div></div>' +
+      '<div class="baris" style="gap:14px;margin-bottom:18px"><span class="avatar-ubah">' + UI2.avatar(me.nama, 'besar', me.foto_url) + (Sesi.fotoBoleh !== false ? '<button type="button" class="btn ikon kecil primer" data-x="foto" aria-label="Ubah foto profil">' + ik('gambar', 'k') + '</button>' : '') + '</span><div class="tumpuk"><b style="font:700 18px var(--f-judul)">' + e(me.nama) + '</b><span class="redup">' + e(Inti.NAMA_PERAN[me.peran]) + (me.username && me.peran !== 'ortu' ? ' · @' + e(me.username) : '') + '</span></div></div>' +
       (API.mode === 'demo' ? '<div class="peringatan info mt8">' + ik('info') + '<div><b>Mode demo</b>Semua data tersimpan di browser ini dan dibuat ulang setiap hari. Gunakan "Ganti peran" untuk mencoba portal lain.</div></div>' : '') +
       '<div class="daftar-ikon mt16">' +
+      (Sesi.fotoBoleh !== false ? '<button type="button" class="item-ikon item-klik" data-x="foto" style="border:0;width:100%;text-align:left"><span class="ubin hijau">' + ik('gambar') + '</span><div class="tumbuh"><b>Foto profil</b><div class="kecil redup">' + (me.foto_url ? 'Ganti atau hapus foto' : 'Opsional · tampil di bilah atas & menu akun') + '</div></div>' + ik('kanan') + '</button>' : '') +
       (me.peran !== 'ortu' ? '<button type="button" class="item-ikon item-klik" data-x="sandi" style="border:0;width:100%;text-align:left"><span class="ubin">' + ik('kunci') + '</span><div class="tumbuh"><b>Ganti sandi</b><div class="kecil redup">Minimal 8 karakter berisi huruf dan angka</div></div>' + ik('kanan') + '</button>' : '<div class="item-ikon"><span class="ubin">' + ik('kunci') + '</span><div class="tumbuh"><b>PIN portal</b><div class="kecil redup">PIN diatur oleh Admin. Hubungi Admin bila lupa PIN.</div></div></div>') +
       (API.mode === 'demo' ? '<button type="button" class="item-ikon item-klik" data-x="peran" style="border:0;width:100%;text-align:left"><span class="ubin ungu">' + ik('orang2') + '</span><div class="tumbuh"><b>Ganti peran demo</b><div class="kecil redup">Owner, Admin, Pelatih, atau Orang Tua</div></div>' + ik('kanan') + '</button>' : '') +
       '<button type="button" class="item-ikon item-klik" data-x="keluar" style="border:0;width:100%;text-align:left"><span class="ubin merah">' + ik('keluar') + '</span><div class="tumbuh"><b>Keluar</b><div class="kecil redup">Akhiri sesi di perangkat ini</div></div></button></div>', kaki: false });
@@ -196,8 +198,44 @@
       var x = t.dataset.x; m.tutup();
       if (x === 'keluar') App.keluar('Anda telah keluar.');
       if (x === 'sandi') gantiSandi();
+      if (x === 'foto') App.fotoProfil({ user_id: me.user_id, nama: me.nama, foto_url: me.foto_url }, true);
       if (x === 'peran') App.gantiPeranDemo();
     });
+  };
+  /* Foto profil: unggah (pratinjau bulat langsung), hapus. Dipakai Akun Saya & Akun Pengguna. */
+  App.fotoProfil = function (u, diriSendiri, selesai) {
+    var foto = null, sekarang = u.foto_url || '';
+    var m = MR.UI.modal({ judul: diriSendiri ? 'Foto profil' : 'Foto profil · ' + u.nama, sempit: true, isi:
+      '<div class="foto-ubah"><div class="foto-pratinjau" id="fp-prev">' + UI2.avatar(u.nama, 'jumbo', sekarang) + '</div>' +
+      '<label class="unggah mt16" id="fp-zona"><input type="file" accept="image/jpeg,image/png,image/webp" hidden>' + ik('unggah', 'b') + '<b>Pilih atau seret foto</b><span class="kecil redup">Format JPG, PNG, atau WEBP · Maksimal 2 MB · Disarankan rasio 1:1 (persegi) agar wajah berada di tengah · Otomatis dikompres sistem</span></label>' +
+      '<p class="kecil redup mt8" id="fp-info" hidden></p></div>',
+      kaki: (sekarang ? '<button type="button" class="btn bahaya" data-hapus>' + ik('sampah', 'k') + 'Hapus Foto</button>' : '') + '<span class="tumbuh"></span><button type="button" class="btn" data-tutup>Batal</button><button type="button" class="btn primer" data-ok disabled>Simpan foto</button>' });
+    var zona = m.el.querySelector('#fp-zona'), inp = zona.querySelector('input'), ok = m.el.querySelector('[data-ok]'), info = m.el.querySelector('#fp-info');
+    function pilih(f) {
+      UI2.kompresFoto(f).then(function (b) {
+        foto = b; ok.disabled = false;
+        m.el.querySelector('#fp-prev').innerHTML = UI2.avatar(u.nama, 'jumbo', b.url);
+        info.hidden = false; info.textContent = 'Siap disimpan · ' + Math.round(b.asli / 1024) + ' KB → ' + Math.round(b.ukuran / 1024) + ' KB (400×400 px)';
+      }, function (er) { MR.UI.toast(er.message, 'bahaya'); });
+    }
+    inp.addEventListener('change', function () { if (inp.files[0]) pilih(inp.files[0]); inp.value = ''; });
+    ['dragenter', 'dragover'].forEach(function (x) { zona.addEventListener(x, function (ev) { ev.preventDefault(); zona.classList.add('seret'); }); });
+    ['dragleave', 'drop'].forEach(function (x) { zona.addEventListener(x, function (ev) { ev.preventDefault(); zona.classList.remove('seret'); if (x === 'drop' && ev.dataTransfer.files[0]) pilih(ev.dataTransfer.files[0]); }); });
+    function beres(r) {
+      if (r.me) { Sesi.simpan({ me: r.me }); App.bangunMenu(); }
+      m.tutup(); if (selesai) selesai(r);
+    }
+    ok.onclick = function () {
+      if (!foto) return;
+      MR.UI.kerja(this, function () { return API.T('akun.foto', { user_id: u.user_id, berkas: { mime: foto.mime, base64: foto.base64 } }); }).then(function (r) { beres(r); MR.UI.toast('Foto profil diperbarui.', 'ok'); }).catch(function () { });
+    };
+    var h = m.el.querySelector('[data-hapus]');
+    if (h) h.onclick = function () {
+      var b = this;
+      MR.UI.konfirmasi({ judul: 'Hapus foto profil?', pesan: 'Avatar kembali menampilkan inisial nama.', ok: 'Hapus Foto', bahaya: true }).then(function (y) {
+        if (y) MR.UI.kerja(b, function () { return API.T('akun.foto', { user_id: u.user_id, hapus: true }); }).then(function (r) { beres(r); MR.UI.toast('Foto profil dihapus.', 'ok'); }).catch(function () { });
+      });
+    };
   };
   function gantiSandi() {
     var m = MR.UI.modal({ judul: 'Ganti sandi', sempit: true, isi: '<form class="form">' + UI2.fld({ k: 'lama', label: 'Sandi saat ini', tipe: 'password', wajib: true, attr: ' autocomplete="current-password"' }) + UI2.fld({ k: 'baru', label: 'Sandi baru', tipe: 'password', wajib: true, bantu: 'Minimal 8 karakter, kombinasi huruf dan angka.', attr: ' autocomplete="new-password"' }) + UI2.fld({ k: 'ulang', label: 'Ulangi sandi baru', tipe: 'password', wajib: true, attr: ' autocomplete="new-password"' }) + '</form>',
@@ -337,9 +375,15 @@
     }).observe(isi, { childList: true });
   }
 
+  /* Pindah ke menu lain (mis. tombol Kembali browser) menutup laci/modal yang masih terbuka dari halaman sebelumnya.
+     Fase capture: berjalan sebelum router menggambar halaman baru, jadi modal yang dibuka halaman baru tetap tampil. */
+  var ruteTerakhir = location.hash.split('?')[0];
+  W.addEventListener('hashchange', function () { var r = location.hash.split('?')[0]; if (r !== ruteTerakhir) { ruteTerakhir = r; MR.UI.tutupSemua(); } }, true);
+
   App.mulai = function () {
     if (API.mode === 'demo') { var pita = D.getElementById('demo-pita'); if (pita) pita.hidden = false; }
     amatiIsi();
+    var sv = D.getElementById('sb-versi'); if (sv && W.CONFIG && CONFIG.VERSI) sv.textContent = 'v' + CONFIG.VERSI;
     Sesi.muat();
     MR.mulai({
       siapkan: function () {
@@ -347,7 +391,7 @@
           if (!Sesi.token) return;
           App.bangunMenu(); jalankanJam(); MR.Router.awal = App.beranda();
           return API.panggil('auth.saya', {}, { diam: true }).then(function (d) {
-            Sesi.simpan({ me: d.me, izin: d.izin, hakVersi: d.hakVersi });
+            Sesi.simpan({ me: d.me, izin: d.izin, hakVersi: d.hakVersi, fotoBoleh: d.fotoBoleh });
             if (API.mode === 'live' && d.publik) App.terapkanPublik(d.publik);
             App.bangunMenu(); prefetch();
           }).catch(function (er) { if (er && er.code === 'AUTH') Sesi.hapus(); });

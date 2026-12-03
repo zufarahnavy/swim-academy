@@ -67,6 +67,7 @@
       cacheGet: function (k) { var c = cache[k]; if (!c || c.x < Date.now()) return null; return c.v; },
       cachePut: function (k, v, ttl) { cache[k] = { v: v, x: Date.now() + (ttl || 600) * 1000 }; },
       versiTabel: function (list) { return list.map(function (t) { return db.v[t] || 0; }).join('.'); },
+      buangBerkas: function (id) { delete berkas[id]; return true; },
       simpanBerkas: function (f) { var id = 'demo-' + acak(10); berkas[id] = { nama: f.nama, mime: f.mime, url: 'data:' + f.mime + ';base64,' + f.base64 }; return { id: id, url: berkas[id].url }; },
       urlBerkas: function (id) { return berkas[id] ? berkas[id].url : (/^assets\//.test(id) ? id : ''); },
       dispatchGitHub: function () { return { ok: true, langsung: true }; },

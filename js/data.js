@@ -14,8 +14,8 @@
   var Sesi = W.Sesi = {
     token: '', me: null, izin: [], hakVersi: 0, kedaluwarsa: 0,
     muat: function () { try { var s = JSON.parse(localStorage.getItem(K_SESI) || 'null'); if (s && s.kedaluwarsa > Date.now()) Object.assign(Sesi, s); else localStorage.removeItem(K_SESI); } catch (e) { } return !!Sesi.token; },
-    simpan: function (d) { Sesi.token = d.token || Sesi.token; Sesi.me = d.me || Sesi.me; Sesi.izin = d.izin || Sesi.izin; Sesi.hakVersi = d.hakVersi != null ? d.hakVersi : Sesi.hakVersi; Sesi.kedaluwarsa = d.kedaluwarsa || Sesi.kedaluwarsa;
-      try { localStorage.setItem(K_SESI, JSON.stringify({ token: Sesi.token, me: Sesi.me, izin: Sesi.izin, hakVersi: Sesi.hakVersi, kedaluwarsa: Sesi.kedaluwarsa })); } catch (e) { } },
+    simpan: function (d) { Sesi.token = d.token || Sesi.token; Sesi.me = d.me || Sesi.me; Sesi.izin = d.izin || Sesi.izin; Sesi.hakVersi = d.hakVersi != null ? d.hakVersi : Sesi.hakVersi; Sesi.fotoBoleh = d.fotoBoleh != null ? d.fotoBoleh : Sesi.fotoBoleh; Sesi.kedaluwarsa = d.kedaluwarsa || Sesi.kedaluwarsa;
+      try { localStorage.setItem(K_SESI, JSON.stringify({ token: Sesi.token, me: Sesi.me, izin: Sesi.izin, hakVersi: Sesi.hakVersi, fotoBoleh: Sesi.fotoBoleh, kedaluwarsa: Sesi.kedaluwarsa })); } catch (e) { } },
     hapus: function () { Sesi.token = ''; Sesi.me = null; Sesi.izin = []; try { localStorage.removeItem(K_SESI); sessionStorage.removeItem(K_CACHE); localStorage.removeItem(C.APP_ID + '_lokal'); } catch (e) { } API.bersihkan(); },
     punya: function (izin) { if (!Sesi.me) return false; if (Sesi.me.peran === 'owner') return true; return [].concat(izin).some(function (i) { return Sesi.izin.indexOf(i) >= 0; }); },
     peran: function () { return Sesi.me ? Sesi.me.peran : ''; }
@@ -61,7 +61,7 @@
   }
 
   /* ---------- Satu-satunya pintu ---------- */
-  var BACA = /^(auth\.saya|pub\.|dash\.|analitik\.|daftar\.(link|masuk)List|siswa\.(list|detail)|jadwal\.list|absensi\.(hari|riwayat|bukaKunciList)|materi\.list|kas\.list|honor\.|tutup\.list|atur\.ambil|owner\.harga$|hak\.ambil|akun\.list|log\.|kolam\.info$|berkas\.)/;
+  var BACA = /^(auth\.saya|pub\.|dash\.|analitik\.|daftar\.(link|masuk)List|siswa\.(list|detail)|jadwal\.list|absensi\.(hari|riwayat|bukaKunciList)|materi\.list|kas\.list|honor\.|tutup\.list|atur\.ambil|owner\.harga$|hak\.ambil|akun\.list|log\.|kolam\.info$|laporan\.rekap|berkas\.)/;
   function panggil(action, payload, o) {
     o = o || {}; if (!o.diam && W.MR) MR.Muat.mulai();
     var tulis = !BACA.test(action), t0 = Date.now(), p = MODE === 'demo' ? lewatDemo(action, payload, tulis) : lewatLive(action, payload, !tulis);
@@ -90,17 +90,17 @@
   /* Dampak aksi tulis → awalan aksi baca yang cache-nya dianggap basi (sisanya tetap utuh).
      Aksi yang tidak terdaftar (pengaturan, harga, hak akses, dll.) tetap membersihkan semua cache. */
   var DAMPAK = {
-    'kas.': ['kas.', 'dash.admin', 'analitik.', 'tutup.'],
-    'absensi.': ['absensi.', 'dash.', 'siswa.', 'honor.', 'analitik.', 'jadwal.', 'tutup.'],
+    'kas.': ['kas.', 'dash.admin', 'analitik.', 'tutup.', 'laporan.'],
+    'absensi.': ['absensi.', 'dash.', 'siswa.', 'honor.', 'analitik.', 'jadwal.', 'tutup.', 'laporan.'],
     'siswa.': ['siswa.', 'dash.', 'jadwal.', 'absensi.hari', 'analitik.'],
-    'paket.': ['siswa.', 'dash.', 'jadwal.', 'absensi.', 'kas.', 'analitik.', 'honor.'],
-    'daftar.': ['daftar.', 'siswa.', 'dash.', 'kas.', 'jadwal.', 'absensi.hari', 'analitik.'],
+    'paket.': ['siswa.', 'dash.', 'jadwal.', 'absensi.', 'kas.', 'analitik.', 'honor.', 'laporan.'],
+    'daftar.': ['daftar.', 'siswa.', 'dash.', 'kas.', 'jadwal.', 'absensi.hari', 'analitik.', 'laporan.'],
     'jadwal.': ['jadwal.', 'absensi.hari', 'dash.', 'siswa.detail'],
     'kolam.': ['kolam.', 'dash.'],
     'materi.': ['materi.', 'dash.pelatih'],
     'tutup.': ['tutup.', 'kas.', 'honor.', 'dash.admin', 'analitik.'],
     'master.': ['atur.', 'kas.', 'siswa.', 'jadwal.', 'daftar.', 'dash.', 'materi.', 'honor.'],
-    'akun.': ['akun.'],
+    'akun.': ['akun.', 'auth.saya'],
     'auth.gantiSandi': []
   };
   function basikan(action, khusus) {

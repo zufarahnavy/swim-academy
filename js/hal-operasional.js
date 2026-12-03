@@ -10,23 +10,24 @@
   /* x = item sesi (dari absensi.hari / dash.pelatih), aturan = { status_dihitung, absensi_paket_habis } */
   W.lembarAbsen = function (x, aturan, o) {
     o = o || {}; var r = x.enr, a = x.absen, koreksi = !!a, b = x.batas, nama = r.peserta.map(function (p) { return p.nama; }).join(' & ');
-    var habis = r.status === 'HABIS', tolak = habis && aturan.absensi_paket_habis !== 'sesi_lebih' && !koreksi;
+    var habis = r.status === 'HABIS', tolak = habis && !koreksi;   /* v1.3: paket HABIS selalu ditolak sampai diperpanjang */
     var pilihan = {}; (a ? a.peserta : r.peserta.map(function (p) { return { siswa_id: p.siswa_id, status: '' }; })).forEach(function (p) { pilihan[p.siswa_id] = p.status; });
     if (o.awal) Object.keys(o.awal).forEach(function (k) { pilihan[k] = o.awal[k]; });
     var dihitungTeks = aturan.status_dihitung.join(' & ');
-    var m = MR.UI.modal({ judul: (koreksi ? 'Koreksi absensi · ' : '') + nama, sub: e(x.jam_mulai ? x.jam_mulai + '–' + x.jam_selesai + ' · ' : '') + e(r.paket) + ' · ' + e(F.tglHari(b.tanggal)), isi:
-      '<div class="baris bungkus" style="gap:6px">' + UI2.lencana(r.kategori) + UI2.sisaChip(r) + '<span class="kecil redup">' + ik('pin', 'k') + ' ' + e(r.kolam) + '</span></div>' +
+    var m = MR.UI.modal({ judul: (koreksi ? 'Koreksi absensi · ' : '') + nama, sub: e(x.jam_mulai ? x.jam_mulai + '–' + x.jam_selesai + ' · ' : x.fleksibel ? 'Jam fleksibel · ' : '') + e(r.paket) + ' · ' + e(F.tglHari(b.tanggal)), isi:
+      '<div class="baris bungkus" style="gap:6px">' + UI2.lencana(r.kategori) + UI2.sisaChip(r) + '<span class="kecil redup">' + ik('pin', 'k') + ' ' + e(r.kolam) + (r.tipe_air ? ' · ' + e(r.tipe_air) : '') + '</span></div>' +
       '<div class="mt12">' + UI2.progres(r, { label: 'Sesi terpakai sebelum disimpan' }) + '</div>' +
-      (tolak ? '<div class="peringatan bahaya mt12">' + ik('gembok') + '<div><b>Paket sudah HABIS</b>Absensi ditolak sesuai Aturan Bisnis. Minta orang tua memperpanjang paket lewat Admin.</div></div>' :
-        habis && !koreksi ? '<div class="peringatan warn mt12">' + ik('segitiga') + '<div><b>Paket HABIS — dicatat sebagai sesi lebih</b>Sesi tetap tercatat dan perlu ditagihkan saat perpanjangan.</div></div>' : '') +
+      (tolak ? '<div class="peringatan bahaya mt12">' + ik('gembok') + '<div><b>Paket sudah HABIS' + (r.alasan_habis === 'kedaluwarsa' ? ' (lewat masa berlaku)' : '') + '</b>Absensi ditolak sampai orang tua memperpanjang paket lewat Admin.</div></div>' : '') +
       (b.via_buka_kunci ? '<div class="peringatan info mt12">' + ik('buka') + '<div><b>Kunci dibuka Admin</b>Berlaku sampai ' + e(F.waktu(b.buka_hingga)) + ' WIB.</div></div>' : '') +
       '<div class="tumpuk mt16" style="gap:10px">' + r.peserta.map(function (p) {
-        return '<div class="peserta-absen" data-sid="' + e(p.siswa_id) + '"><div class="baris">' + UI2.avatar(p.nama, 'kecil') + '<b class="tumbuh kecil">' + e(p.nama) + '</b><span class="kecil redup">' + e(p.kategori || '') + '</span></div>' +
+        var sh = p.kesehatan || {}, tanda = [sh.takut_air && sh.takut_air !== 'Tidak' ? sh.takut_air : '', sh.alergi_dingin === 'Ya' ? 'Alergi dingin' : '', sh.riwayat_penyakit && !/^(tidak|tidak ada|-)$/i.test(sh.riwayat_penyakit.trim()) ? sh.riwayat_penyakit : '', sh.pernah_les === 'Tidak' ? 'Belum pernah les' : ''].filter(Boolean);
+        return '<div class="peserta-absen" data-sid="' + e(p.siswa_id) + '"><div class="baris">' + UI2.avatar(p.nama, 'kecil') + '<span class="tumpuk tumbuh" style="min-width:0"><b class="kecil">' + e(p.nama) + '</b>' + (tanda.length ? '<span class="kecil teks-warn">' + ik('segitiga', 'k') + ' ' + e(tanda.join(' · ')) + '</span>' : '') + '</span><span class="kecil redup">' + e([p.kategori, p.usia].filter(Boolean).join(' · ')) + '</span></div>' +
           '<div class="status-pilih" role="radiogroup" aria-label="Status ' + e(p.nama) + '">' + ['Hadir', 'Izin', 'Hangus'].map(function (sx) { return '<button type="button" role="radio" data-st="' + sx + '" class="' + (pilihan[p.siswa_id] === sx ? 'on-' + sx : '') + '" aria-checked="' + (pilihan[p.siswa_id] === sx) + '"' + (tolak ? ' disabled' : '') + '>' + ik(sx === 'Hadir' ? 'cek' : sx === 'Izin' ? 'info' : 'x', 'k') + sx + '</button>'; }).join('') + '</div>' +
           '<div class="fld" data-k="p_' + e(p.siswa_id) + '"><span class="galat"></span></div></div>';
       }).join('') + '</div>' +
-      '<div class="info-aturan mt12">' + ik('info') + '<span><b>' + e(dihitungTeks) + '</b> memotong sisa sesi. Izin tidak dihitung. Couple/Kelas: satu pertemuan dipotong sekali walau peserta berbeda status.</span></div>' +
-      (koreksi && o.wajibAlasan ? UI2.fld({ k: 'alasan', label: 'Alasan koreksi (wajib setelah batas waktu)', tipe: 'area', baris: 2, wajib: true }) : koreksi ? UI2.fld({ k: 'alasan', label: 'Alasan koreksi (opsional)', tipe: 'area', baris: 2 }) : UI2.fld({ k: 'catatan', label: 'Catatan sesi (opsional)', ph: 'mis. latihan gaya bebas 25 m', tipe: 'text' })),
+      '<div class="info-aturan mt12">' + ik('info') + '<span><b>' + e(dihitungTeks) + '</b> memotong sisa sesi/pertemuan. Bila semua Izin, sesi & honor tidak dihitung. Couple/Kelas: satu pertemuan dipotong sekali.</span></div>' +
+      '<div class="peringatan warn mt8">' + ik('jam') + '<div><b>Aturan izin</b>' + e(aturan.catatan_izin || Inti.CATATAN_IZIN) + '</div></div>' +
+      (koreksi && o.wajibAlasan ? UI2.fld({ k: 'alasan', label: 'Alasan koreksi (wajib setelah batas waktu)', tipe: 'area', baris: 2, wajib: true }) : koreksi ? UI2.fld({ k: 'alasan', label: 'Alasan koreksi (opsional)', tipe: 'area', baris: 2 }) : UI2.fld({ k: 'pengganti', label: 'Pelatih pengganti / inval (opsional)', ph: 'Nama pelatih yang menggantikan', bantu: 'Absensi & honor tetap atas nama pelatih pemegang paket.' }) + UI2.fld({ k: 'catatan', label: 'Catatan sesi (opsional)', ph: 'mis. latihan gaya bebas 25 m', tipe: 'text' })),
       kaki: (koreksi && o.bolehHapus ? '<button type="button" class="btn bahaya" data-x="hapus">' + ik('sampah', 'k') + 'Batalkan absensi</button>' : '<button type="button" class="btn" data-tutup>Batal</button>') +
         '<button type="button" class="btn primer" data-x="simpan"' + (tolak ? ' disabled' : '') + '>' + ik('cekBulat', 'k') + (koreksi ? 'Simpan koreksi' : 'Simpan absensi') + '</button>' });
     m.on('click', '[data-st]', function (t) {
@@ -37,8 +38,8 @@
     m.on('click', '[data-x=simpan]', function (t) {
       var kosong = {}; r.peserta.forEach(function (p) { if (!pilihan[p.siswa_id]) kosong['p_' + p.siswa_id] = 'Pilih status untuk ' + p.nama; });
       if (Object.keys(kosong).length) return MR.UI.tandaiGalat(m.el, kosong);
-      var peserta = r.peserta.map(function (p) { return { siswa_id: p.siswa_id, status: pilihan[p.siswa_id] }; }), al = m.el.querySelector('[name=alasan]'), ct = m.el.querySelector('[name=catatan]');
-      var aksi = koreksi ? ['absensi.koreksi', { absen_id: a.absen_id, peserta: peserta, alasan: al ? al.value.trim() : '' }] : ['absensi.simpan', { enr_id: x.enr_id, tanggal: b.tanggal, peserta: peserta, catatan: ct ? ct.value.trim() : '' }];
+      var peserta = r.peserta.map(function (p) { return { siswa_id: p.siswa_id, status: pilihan[p.siswa_id] }; }), al = m.el.querySelector('[name=alasan]'), ct = m.el.querySelector('[name=catatan]'), pg = m.el.querySelector('[name=pengganti]');
+      var aksi = koreksi ? ['absensi.koreksi', { absen_id: a.absen_id, peserta: peserta, alasan: al ? al.value.trim() : '' }] : ['absensi.simpan', { enr_id: x.enr_id, tanggal: b.tanggal, peserta: peserta, catatan: ct ? ct.value.trim() : '', pengganti: pg ? pg.value.trim() : '' }];
       function pesanHasil(h) {
         var e2 = h.enr, pesan = koreksi ? 'Koreksi tersimpan.' : (h.dihitung ? 'Absensi tersimpan · pertemuan ke-' + h.absen.pertemuan_ke : 'Tercatat Izin — sesi tidak dipotong.');
         if (!koreksi && e2.status === 'HABIS') pesan += ' Paket kini HABIS (' + e2.sesi_terpakai + '/' + e2.sesi_total + ').'; else if (!koreksi && e2.sisa === 1) pesan += ' Sisa 1 sesi.';
@@ -81,18 +82,19 @@
         ctx.el.innerHTML = '<div class="kepala-hal"><div class="judul"><h1>Jadwal Pelatih</h1><p>Slot mingguan per pelatih. Bentrok jam pelatih yang sama ditandai merah.</p></div><div class="aksi">' + (d.bolehKelola ? '<button type="button" class="btn" data-a="infoKolam">' + ik('renang') + 'Info kolam</button><button type="button" class="btn primer" data-a="tambah" data-kunci="n">' + ik('plus') + 'Tambah slot</button>' : '') + '</div></div>' +
           '<div class="grid g4 kpi-baris stagger">' + UI2.kpi({ i: 0, label: 'Sesi per minggu', nilai: rg.sesi, ikon: 'kalender' }) + UI2.kpi({ i: 1, label: 'Pelatih bertugas', nilai: rg.pelatih, ikon: 'peluit', warna: 'ungu' }) + UI2.kpi({ i: 2, label: 'Slot kosong', nilai: rg.kosong, ikon: 'plus', warna: 'hijau', sub: 'Siap diisi siswa baru' }) + UI2.kpi({ i: 3, label: 'Bentrok', nilai: rg.bentrok, ikon: 'segitiga', warna: rg.bentrok ? 'merah' : 'navy', sub: rg.bentrok ? 'Periksa slot merah' : 'Tidak ada bentrok' }) + '</div>' +
           '<div class="kartu pad mt16"><div class="baris bungkus" style="gap:10px">' + UI2.seg('view', [{ v: 'minggu', label: 'Mingguan', ikon: 'grid' }, { v: 'harian', label: 'Harian', ikon: 'daftar' }, { v: 'pelatih', label: 'Beban pelatih', ikon: 'peluit' }], st.view) + '<span class="tumbuh"></span>' +
+            (d.wilayah && d.wilayah.length > 1 ? '<select class="inp" data-f="wilayah" style="width:auto"><option value="">Semua wilayah</option>' + d.wilayah.map(function (w) { return '<option value="' + e(w.wilayah_id) + '"' + (st.wilayah === w.wilayah_id ? ' selected' : '') + '>' + e(w.nama) + '</option>'; }).join('') + '</select>' : '') +
             '<select class="inp" data-f="coach" style="width:auto"><option value="">Semua pelatih</option>' + d.pelatih.map(function (c) { return '<option value="' + e(c.coach_id) + '"' + (st.coach === c.coach_id ? ' selected' : '') + '>' + e(c.nama) + '</option>'; }).join('') + '</select>' +
             '<select class="inp" data-f="kolam" style="width:auto"><option value="">Semua kolam</option>' + d.kolam.map(function (k) { return '<option value="' + e(k.kolam_id) + '"' + (st.kolam === k.kolam_id ? ' selected' : '') + '>' + e(k.nama) + '</option>'; }).join('') + '</select>' +
             '<select class="inp" data-f="jk" style="width:auto"><option value="">Pelatih L/P</option><option value="L"' + (st.jk === 'L' ? ' selected' : '') + '>Pelatih laki-laki</option><option value="P"' + (st.jk === 'P' ? ' selected' : '') + '>Pelatih perempuan</option></select></div></div>' +
           '<div id="jadwal-isi" class="mt16"></div>';
-        function saring() { return d.rows.filter(function (x) { return (!st.coach || x.coach_id === st.coach) && (!st.kolam || x.kolam_id === st.kolam) && (!st.jk || x.jenis_kelamin === st.jk); }); }
+        function saring() { return d.rows.filter(function (x) { return (!st.wilayah || x.wilayah_id === st.wilayah) && (!st.coach || x.coach_id === st.coach) && (!st.kolam || x.kolam_id === st.kolam) && (!st.jk || x.jenis_kelamin === st.jk); }); }
         function slot(x) {
           var r = x.enr, nama = r ? r.peserta.map(function (p) { return p.nama.split(' ')[0]; }).join(' & ') : '';
           var cls = x.status_slot === 'Libur' ? 'libur' : x.status_slot === 'Kosong' ? 'kosong' : UI2.jenis(r && r.kategori);
           return '<div class="slot ' + cls + (x.bentrok.length ? ' bentrok' : '') + (d.bolehKelola ? ' item-klik' : '') + '" data-a="slot" data-id="' + e(x.jadwal_id) + '">' +
-            '<span class="jam">' + e(x.jam_mulai) + '–' + e(x.jam_selesai) + '</span>' +
-            (x.status_slot === 'Terisi' ? '<b class="satu-baris">' + e(nama) + '</b>' + UI2.lencana(r.kategori) : '<b>' + (x.status_slot === 'Libur' ? 'Libur' : 'Slot kosong') + '</b>') +
-            '<span class="redup satu-baris">' + e(x.pelatih.split(' ')[0]) + ' · ' + e(x.kolam_singkat || '-') + '</span>' + (x.bentrok.length ? '<span class="teks-bahaya tebal">' + ik('segitiga', 'k') + ' Bentrok</span>' : '') + '</div>';
+            '<span class="jam">' + (x.fleksibel && !x.jam_mulai ? 'Fleksibel' : e(x.jam_mulai) + '–' + e(x.jam_selesai)) + '</span>' +
+            (x.status_slot === 'Terisi' ? '<b class="satu-baris">' + e(nama) + '</b>' + UI2.lencana(r.kategori) : '<b>' + (x.status_slot === 'Libur' ? 'OFF / Libur' : 'Slot kosong') + '</b>') +
+            '<span class="redup satu-baris">' + e(x.pelatih.split(' ')[0]) + ' · ' + e(x.kolam_singkat || '-') + (x.tipe_air ? ' · ' + e(x.tipe_air.replace('Air ', '')) : '') + '</span>' + (x.bentrok.length ? '<span class="teks-bahaya tebal">' + ik('segitiga', 'k') + ' Bentrok</span>' : '') + '</div>';
         }
         function gambar() {
           var rows = saring(), w = ctx.el.querySelector('#jadwal-isi');
@@ -129,18 +131,20 @@
     var m = MR.UI.modal({ judul: baru ? 'Tambah slot jadwal' : 'Ubah slot jadwal', sub: 'Slot "Terisi" terhubung ke paket siswa; jam memakai format 24 jam.', isi: '<form class="form">' +
       UI2.fld({ k: 'coach_id', label: 'Pelatih', tipe: 'select', wajib: true, opsi: d.pelatih.map(function (c) { return { v: c.coach_id, l: c.nama }; }), v: x.coach_id, l: 'l3' }) +
       UI2.fld({ k: 'hari', label: 'Hari', tipe: 'select', wajib: true, opsi: HARI.map(function (h) { return { v: h, l: Inti.NAMA_HARI[h] }; }), v: x.hari, l: 'l3' }) +
-      UI2.fld({ k: 'jam_mulai', label: 'Jam mulai', tipe: 'time', v: x.jam_mulai || '08:00', l: 'l2' }) + UI2.fld({ k: 'jam_selesai', label: 'Jam selesai', tipe: 'time', v: x.jam_selesai || '09:00', l: 'l2' }) +
-      UI2.fld({ k: 'status_slot', label: 'Status', tipe: 'select', opsi: ['Terisi', 'Kosong', 'Libur'], v: x.status_slot || 'Terisi', l: 'l2', kosong: false }) +
+      '<div class="fld"><label class="cek"><input type="checkbox" name="fleksibel"' + (x.fleksibel ? ' checked' : '') + '><span><b>Jam fleksibel</b> — hari tetap, jam disepakati tiap minggu</span></label></div>' +
+      UI2.fld({ k: 'jam_mulai', label: 'Jam mulai', tipe: 'time', v: x.jam_mulai || (x.fleksibel ? '' : '08:00'), l: 'l2' }) + UI2.fld({ k: 'jam_selesai', label: 'Jam selesai', tipe: 'time', v: x.jam_selesai || (x.fleksibel ? '' : '09:00'), l: 'l2' }) +
+      UI2.fld({ k: 'status_slot', label: 'Status', tipe: 'select', opsi: [{ v: 'Terisi', l: 'Terisi' }, { v: 'Kosong', l: 'Kosong' }, { v: 'Libur', l: 'OFF / Libur' }], v: x.status_slot || 'Terisi', l: 'l2', kosong: false }) +
       UI2.fld({ k: 'enr_id', label: 'Paket siswa', tipe: 'select', opsi: d.paket.map(function (p) { return { v: p.enr_id, l: p.label }; }), v: x.enr ? x.enr.enr_id : '', l: 'l4' }) +
-      UI2.fld({ k: 'kolam_id', label: 'Kolam', tipe: 'select', opsi: d.kolam.map(function (k) { return { v: k.kolam_id, l: k.nama }; }), v: x.kolam_id, l: 'l2', ph: 'Ikuti paket' }) +
+      UI2.fld({ k: 'kolam_id', label: 'Kolam', tipe: 'select', opsi: d.kolam.map(function (k) { return { v: k.kolam_id, l: k.nama + (k.tipe_air ? ' · ' + k.tipe_air : '') }; }), v: x.kolam_id, l: 'l2', ph: 'Ikuti paket' }) +
       UI2.fld({ k: 'catatan', label: 'Catatan', v: x.catatan }) + '</form>',
       kaki: (baru ? '' : '<button type="button" class="btn bahaya" data-x="hapus">' + ik('sampah', 'k') + 'Hapus</button>') + '<button type="button" class="btn" data-tutup>Batal</button><button type="button" class="btn primer" data-x="simpan">Simpan slot</button>' });
     var f = m.el.querySelector('form');
     function ubahStatus() { var terisi = f.status_slot.value === 'Terisi'; f.querySelector('[data-k=enr_id]').hidden = !terisi; }
-    f.status_slot.addEventListener('change', ubahStatus); ubahStatus();
+    function ubahFlek() { var fl = f.fleksibel.checked; f.querySelector('[data-k=jam_mulai] label').textContent = fl ? 'Jam mulai (opsional)' : 'Jam mulai'; f.querySelector('[data-k=jam_selesai] label').textContent = fl ? 'Jam selesai (opsional)' : 'Jam selesai'; }
+    f.status_slot.addEventListener('change', ubahStatus); ubahStatus(); f.fleksibel.addEventListener('change', ubahFlek); ubahFlek();
     f.enr_id.addEventListener('change', function () { var p = d.paket.filter(function (y) { return y.enr_id === f.enr_id.value; })[0]; if (p) { if (!f.coach_id.value) f.coach_id.value = p.coach_id; if (!f.kolam_id.value) f.kolam_id.value = p.kolam_id; } });
     m.on('click', '[data-x=simpan]', function (t) {
-      var v = UI2.baca(f); v.jadwal_id = x.jadwal_id; v.hari = Number(v.hari);
+      var v = UI2.baca(f); v.jadwal_id = x.jadwal_id; v.hari = Number(v.hari); v.fleksibel = v.fleksibel ? 'Y' : 'T';
       MR.UI.kerja(t, function () { return API.T('jadwal.simpan', { jadwal: v }); }, { form: f }).then(function (r) { m.tutup(); if (r.peringatan) MR.UI.toast(r.peringatan, 'warn', { judul: 'Tersimpan dengan bentrok', durasi: 7000 }); else MR.UI.toast('Slot jadwal tersimpan.', 'ok'); R.muatUlang(); }).catch(function () { });
     });
     m.on('click', '[data-x=hapus]', function () { MR.UI.konfirmasi({ judul: 'Hapus slot ini?', pesan: 'Slot dinonaktifkan dan tidak lagi muncul di absensi.', ok: 'Hapus', bahaya: true }).then(function (y) { if (y) API.T('jadwal.hapus', { jadwal_id: x.jadwal_id }).then(function () { m.tutup(); MR.UI.toast('Slot dihapus.', 'ok'); R.muatUlang(); }).catch(MR.UI.galat); }); });

@@ -1,8 +1,16 @@
-# Satu workflow untuk Swim Academy (PRD 4.6):
-#  - push ke main          → langsung deploy ke GitHub Pages
+# Satu workflow untuk Swim Academy (PRD 4.6) — mendukung GitHub Pages ATAU Vercel.
+#  - push ke main          → (Pages) langsung deploy · (Vercel) dideploy otomatis oleh integrasi Git Vercel
 #  - repository_dispatch   → (dipicu Apps Script saat pengaturan disimpan) sinkron snapshot publik, commit, deploy, lapor balik
 #  - manual (Run workflow) → sama seperti dispatch
-# Commit oleh github-actions[bot] memakai GITHUB_TOKEN sehingga tidak memicu workflow lagi (tidak berputar).
+#
+# Pilih tujuan deploy lewat Settings → Secrets and variables → Actions → tab Variables:
+#   DEPLOY_TARGET = pages  (bawaan, boleh tidak dibuat)  |  vercel
+# Khusus Vercel:
+#   - Commit sinkron memakai identitas pemilik repo (email noreply GitHub) agar dideploy oleh Vercel
+#     (paket Hobby hanya membangun commit yang dibuat pemilik/anggota tim).
+#   - Opsional secret VERCEL_DEPLOY_HOOK: dipanggil setelah commit sinkron, HANYA bila auto-deploy Git
+#     tidak berjalan (mis. integrasi Git dimatikan). Jangan isi bila auto-deploy sudah jalan agar tidak dobel.
+# Commit memakai GITHUB_TOKEN sehingga tidak memicu workflow ini lagi (tidak berputar).
 name: Sinkron & Deploy
 
 on:
@@ -18,7 +26,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: swimacademy-pages
+  group: swimacademy-deploy
   cancel-in-progress: false
 
 jobs:
@@ -28,6 +36,7 @@ jobs:
     outputs:
       versi: ${{ steps.ambil.outputs.versi }}
       lewati: ${{ steps.ambil.outputs.lewati }}
+      commit: ${{ steps.commit.outputs.commit }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,21 +45,31 @@ jobs:
         id: ambil
         run: python3 .github/scripts/sinkron.py
       - name: Commit bila ada perubahan
+        id: commit
         if: steps.ambil.outputs.lewati != 'ya'
+        env:
+          TARGET: ${{ vars.DEPLOY_TARGET }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$TARGET" = "vercel" ]; then
+            git config user.name "${{ github.repository_owner }}"
+            git config user.email "${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          fi
           git add config/app-config.json assets/brand
           if git diff --cached --quiet; then
             echo "Tidak ada perubahan pengaturan."
+            echo "commit=tidak" >> "$GITHUB_OUTPUT"
           else
             git commit -m "chore: sinkron pengaturan publik v${{ steps.ambil.outputs.versi }}"
             git push
+            echo "commit=ya" >> "$GITHUB_OUTPUT"
           fi
 
   deploy:
     needs: [sinkron]
-    if: always() && (needs.sinkron.result == 'success' || needs.sinkron.result == 'skipped')
+    if: always() && vars.DEPLOY_TARGET != 'vercel' && (needs.sinkron.result == 'success' || needs.sinkron.result == 'skipped')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -62,7 +81,7 @@ jobs:
       - name: Siapkan berkas situs (tanpa apps-script & berkas internal)
         run: |
           mkdir -p _site
-          rsync -a --exclude '.git' --exclude '.github' --exclude '_site' --exclude 'apps-script' --exclude '*.md' ./ _site/
+          rsync -a --exclude '.git' --exclude '.github' --exclude '_site' --exclude 'apps-script' --exclude '*.md' --exclude 'vercel.json' --exclude '.vercelignore' ./ _site/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
@@ -71,8 +90,22 @@ jobs:
       - id: pages
         uses: actions/deploy-pages@v4
 
+  vercel:
+    needs: [sinkron]
+    if: always() && vars.DEPLOY_TARGET == 'vercel' && needs.sinkron.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Picu Deploy Hook Vercel (opsional)
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+          ADA_COMMIT: ${{ needs.sinkron.outputs.commit }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "VERCEL_DEPLOY_HOOK tidak diisi — Vercel mendeploy otomatis dari commit di main."; exit 0; fi
+          if [ "$ADA_COMMIT" != "ya" ]; then echo "Tidak ada commit baru — hook tidak dipanggil."; exit 0; fi
+          curl -fsS -X POST "$HOOK" > /dev/null && echo "Deploy Hook Vercel dipicu."
+
   lapor:
-    needs: [sinkron, deploy]
+    needs: [sinkron, deploy, vercel]
     if: always() && github.event_name != 'push' && needs.sinkron.outputs.lewati != 'ya'
     runs-on: ubuntu-latest
     steps:
@@ -83,5 +116,6 @@ jobs:
         env:
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
           HASIL_SINKRON: ${{ needs.sinkron.result }}
-          HASIL_DEPLOY: ${{ needs.deploy.result }}
+          HASIL_DEPLOY: ${{ vars.DEPLOY_TARGET == 'vercel' && needs.vercel.result || needs.deploy.result }}
+          TARGET: ${{ vars.DEPLOY_TARGET }}
         run: python3 .github/scripts/lapor.py

@@ -1,0 +1,4 @@
+# Berkas backend & internal tidak ikut dipublikasikan di Vercel
+apps-script
+.github
+*.md
