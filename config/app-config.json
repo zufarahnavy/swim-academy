@@ -1,19 +1,369 @@
 {
-  "favicon": "",
-  "kontak_admin": "",
+  "favicon": "assets/brand/favicon-kustom.png",
+  "form": {
+    "skema": [
+      {
+        "bantu": "",
+        "inti": true,
+        "kunci": "nama",
+        "label": "Nama lengkap siswa",
+        "tipe": "teks",
+        "wajib": true
+      },
+      {
+        "bantu": "",
+        "inti": true,
+        "kunci": "tgl_lahir",
+        "label": "Tanggal lahir",
+        "tipe": "tanggal",
+        "wajib": true
+      },
+      {
+        "bantu": "Terisi otomatis dari tanggal lahir (15 tahun ke atas = Dewasa), boleh diubah.",
+        "inti": true,
+        "kunci": "kategori",
+        "label": "Kategori",
+        "opsi": [
+          "Anak",
+          "Dewasa"
+        ],
+        "tipe": "pilihan",
+        "wajib": true
+      },
+      {
+        "bantu": "",
+        "inti": true,
+        "kunci": "jenis_kelamin",
+        "label": "Jenis kelamin",
+        "opsi": [
+          "Laki-laki",
+          "Perempuan"
+        ],
+        "tipe": "pilihan",
+        "wajib": true
+      },
+      {
+        "bantu": "Untuk peserta dewasa, isi nama sendiri.",
+        "inti": true,
+        "kunci": "nama_ortu",
+        "label": "Nama orang tua / wali",
+        "tipe": "teks",
+        "wajib": true
+      },
+      {
+        "bantu": "Kode akses portal orang tua dikirim ke nomor ini.",
+        "inti": true,
+        "kunci": "kontak",
+        "label": "No. WhatsApp orang tua / wali",
+        "tipe": "teks",
+        "wajib": true
+      },
+      {
+        "bantu": "",
+        "inti": true,
+        "kunci": "email",
+        "label": "Email",
+        "tipe": "teks",
+        "wajib": true
+      },
+      {
+        "bantu": "Mis. asma, epilepsi, jantung. Tulis \"Tidak ada\" bila tidak ada.",
+        "inti": true,
+        "kunci": "riwayat_penyakit",
+        "label": "Riwayat penyakit",
+        "tipe": "area",
+        "wajib": false
+      },
+      {
+        "inti": true,
+        "kunci": "takut_air",
+        "label": "Takut air / trauma / kedalaman",
+        "opsi": [
+          "Tidak",
+          "Takut air",
+          "Trauma",
+          "Takut kedalaman"
+        ],
+        "tipe": "pilihan",
+        "wajib": false
+      },
+      {
+        "inti": true,
+        "kunci": "alergi_dingin",
+        "label": "Alergi dingin",
+        "opsi": [
+          "Tidak",
+          "Ya"
+        ],
+        "tipe": "pilihan",
+        "wajib": false
+      },
+      {
+        "inti": true,
+        "kunci": "pernah_les",
+        "label": "Pernah les renang sebelumnya",
+        "opsi": [
+          "Tidak",
+          "Ya"
+        ],
+        "tipe": "pilihan",
+        "wajib": false
+      },
+      {
+        "inti": true,
+        "kunci": "wilayah",
+        "label": "Wilayah",
+        "sumber": "wilayah",
+        "tipe": "dropdown",
+        "wajib": true
+      },
+      {
+        "bantu": "",
+        "inti": true,
+        "kunci": "paket",
+        "label": "Paket latihan",
+        "sumber": "paket",
+        "tipe": "dropdown",
+        "wajib": true
+      },
+      {
+        "bantu": "Untuk Home Visit, pilih kolam terdekat sebagai acuan area.",
+        "inti": true,
+        "kunci": "kolam",
+        "label": "Lokasi kolam",
+        "sumber": "kolam",
+        "tipe": "dropdown",
+        "wajib": true
+      },
+      {
+        "bantu": "Contoh: Sabtu 08:00",
+        "inti": true,
+        "kunci": "jam",
+        "label": "Hari & jam yang diinginkan",
+        "tipe": "teks",
+        "wajib": true
+      },
+      {
+        "bantu": "",
+        "kunci": "catatan_kesehatan",
+        "label": "Catatan kesehatan / hal yang perlu diketahui pelatih",
+        "tipe": "area",
+        "wajib": false
+      },
+      {
+        "kunci": "_harga",
+        "label": "Ringkasan biaya",
+        "tetap": true,
+        "tipe": "blok_harga"
+      },
+      {
+        "kunci": "_rekening",
+        "label": "Rekening resmi",
+        "tetap": true,
+        "tipe": "blok_rekening"
+      },
+      {
+        "bantu": "JPG, PNG, atau PDF, maksimal 5 MB.",
+        "inti": true,
+        "kunci": "bukti",
+        "label": "Bukti transfer",
+        "tipe": "berkas",
+        "wajib": true
+      },
+      {
+        "kunci": "_persetujuan",
+        "label": "Persetujuan orang tua / wali",
+        "tetap": true,
+        "tipe": "blok_persetujuan"
+      }
+    ],
+    "versi": 2
+  },
+  "jenis_paket": [
+    "Privat 4 Pertemuan",
+    "Privat 8 Pertemuan",
+    "Couple 4 Pertemuan",
+    "Couple 8 Pertemuan",
+    "Kelas 4 Pertemuan",
+    "kelas 8 Pertemuan",
+    "Privat Home visit 4 pert",
+    "Privat Home visit 8 pert",
+    "Couple Home visit 4 pert",
+    "Couple  Home visit 8 per",
+    "beby swim 4 pertemuan",
+    "beby swim 8 pertemuan",
+    "Hidroterapi 4 Pertemuan",
+    "Hidroterapi 8 Pertemuan",
+    "PRIVAT JAKARTA 4 PERTEMU",
+    "PRIVAT JAKARTA 8 PERTEMU",
+    "COUPLE JAKARTA 4 PERTEMU",
+    "COUPLE JAKARTA 8 PERTEMU",
+    "Baby Swim",
+    "Hydrotherapy"
+  ],
+  "kontak_admin": "0881022317782",
   "login": {
     "durasi": 5000,
-    "headline": "Disiplin di air, percaya diri di daratan.",
-    "slides": [],
-    "subjudul": "Pantau jadwal, absensi, dan perkembangan latihan renang dalam satu tempat."
+    "headline": "PORTAL RESMI SWIM ACADEMY",
+    "slides": [
+      "assets/brand/masuk-1.jpg",
+      "assets/brand/masuk-2.jpg"
+    ],
+    "subjudul": "Pendaftaran dan perkembangan siswa serta kehadiran siswa dalam satu tempat"
   },
-  "logo": "",
+  "logo": "assets/brand/logo-kustom.png",
   "nama_app": "Swim Academy",
-  "tagline": "Sistem Terpadu Pelatihan & Absensi Renang",
+  "paket": [
+    {
+      "jenis": "Privat 4 Pertemuan",
+      "jumlah_sesi": 1,
+      "kategori": "Privat 4 Pertemuan",
+      "lokasi": "Kolam",
+      "maks_peserta": 1,
+      "nama": "PRIVAT 4 PERTEMUAN",
+      "paket_id": "PK-261128-UGRSA"
+    },
+    {
+      "jenis": "Privat 8 Pertemuan",
+      "jumlah_sesi": 1,
+      "kategori": "Privat 8 Pertemuan",
+      "lokasi": "Kolam",
+      "maks_peserta": 1,
+      "nama": "PRIVAT 8 PERTEMUAN",
+      "paket_id": "PK-261129-PT7YG"
+    },
+    {
+      "jenis": "Couple 4 Pertemuan",
+      "jumlah_sesi": 1,
+      "kategori": "Couple 4 Pertemuan",
+      "lokasi": "Kolam",
+      "maks_peserta": 1,
+      "nama": "COUPLE 4 PERTEMUAN",
+      "paket_id": "PK-261129-IG4V6"
+    },
+    {
+      "jenis": "Couple 8 Pertemuan",
+      "jumlah_sesi": 1,
+      "kategori": "Couple 8 Pertemuan",
+      "lokasi": "Kolam",
+      "maks_peserta": 1,
+      "nama": "COUPLE 8 PERTEMUAN",
+      "paket_id": "PK-261129-FMEWY"
+    },
+    {
+      "jenis": "Kelas 4 Pertemuan",
+      "jumlah_sesi": 1,
+      "kategori": "Kelas 4 Pertemuan",
+      "lokasi": "Kolam",
+      "maks_peserta": 1,
+      "nama": "KELAS 4 PERTEMUAN",
+      "paket_id": "PK-261129-LYBAF"
+    },
+    {
+      "jenis": "kelas 8 Pertemuan",
+      "jumlah_sesi": 1,
+      "kategori": "kelas 8 Pertemuan",
+      "lokasi": "Kolam",
+      "maks_peserta": 1,
+      "nama": "KELAS 8 PERTEMUAN",
+      "paket_id": "PK-261129-HGXVR"
+    },
+    {
+      "jenis": "Privat Home visit 4 pert",
+      "jumlah_sesi": 1,
+      "kategori": "Privat Home visit 4 pert",
+      "lokasi": "Kolam",
+      "maks_peserta": 1,
+      "nama": "PRIVAT HOME VISIT 4 PERTEMUAN",
+      "paket_id": "PK-261129-AQWEF"
+    },
+    {
+      "jenis": "Privat Home visit 8 pert",
+      "jumlah_sesi": 1,
+      "kategori": "Privat Home visit 8 pert",
+      "lokasi": "Kolam",
+      "maks_peserta": 1,
+      "nama": "PRIVAT HOME VISIT 8 PERTEMUAN",
+      "paket_id": "PK-261129-XEW4X"
+    },
+    {
+      "jenis": "Couple Home visit 4 pert",
+      "jumlah_sesi": 1,
+      "kategori": "Couple Home visit 4 pert",
+      "lokasi": "Kolam",
+      "maks_peserta": 1,
+      "nama": "COUPLE HOME VISIT 4 PERTEMUAN",
+      "paket_id": "PK-261129-VRFRE"
+    },
+    {
+      "jenis": "Couple  Home visit 8 per",
+      "jumlah_sesi": 1,
+      "kategori": "Couple  Home visit 8 per",
+      "lokasi": "Kolam",
+      "maks_peserta": 1,
+      "nama": "COUPLE HOME VISIT 8 PERTEMUAN",
+      "paket_id": "PK-261129-QQCDY"
+    },
+    {
+      "jenis": "Kelas 4 Pertemuan",
+      "jumlah_sesi": 1,
+      "kategori": "Kelas 4 Pertemuan",
+      "lokasi": "Kolam",
+      "maks_peserta": 1,
+      "nama": "KELAS HOME VISIT 4 PERTEMUAN",
+      "paket_id": "PK-261129-YBWKK"
+    },
+    {
+      "jenis": "kelas 8 Pertemuan",
+      "jumlah_sesi": 1,
+      "kategori": "kelas 8 Pertemuan",
+      "lokasi": "Kolam",
+      "maks_peserta": 1,
+      "nama": "KELAS HOME VISIT 8 PERTEMUAN",
+      "paket_id": "PK-261129-JE3YB"
+    },
+    {
+      "jenis": "beby swim 4 pertemuan",
+      "jumlah_sesi": 1,
+      "kategori": "beby swim 4 pertemuan",
+      "lokasi": "Kolam",
+      "maks_peserta": 1,
+      "nama": "BEBY SWIM 4 PERTEMUAN",
+      "paket_id": "PK-261129-FBK6S"
+    },
+    {
+      "jenis": "beby swim 8 pertemuan",
+      "jumlah_sesi": 1,
+      "kategori": "beby swim 8 pertemuan",
+      "lokasi": "Kolam",
+      "maks_peserta": 1,
+      "nama": "BEBY SWIM 8 PERTEMUAN",
+      "paket_id": "PK-261129-UGJJU"
+    },
+    {
+      "jenis": "Hidroterapi 8 Pertemuan",
+      "jumlah_sesi": 1,
+      "kategori": "Hidroterapi 8 Pertemuan",
+      "lokasi": "Kolam",
+      "maks_peserta": 1,
+      "nama": "HYDROTHERAPY 4 PERTEMUAN",
+      "paket_id": "PK-261129-TKS8W"
+    },
+    {
+      "jenis": "Hidroterapi 8 Pertemuan",
+      "jumlah_sesi": 1,
+      "kategori": "Hidroterapi 8 Pertemuan",
+      "lokasi": "Kolam",
+      "maks_peserta": 1,
+      "nama": "HYDROTHERAPY 8 PERTEMUAN",
+      "paket_id": "PK-261129-5X633"
+    }
+  ],
+  "tagline": "Sistem Terpad Pendaftaran Resmi & Absensi Renang",
   "tema": {
     "animasi": "normal",
     "font_isi": "Inter",
-    "font_judul": "Plus Jakarta Sans",
+    "font_judul": "Poppins",
     "warna": {
       "aksen": "#0284C7",
       "bahaya": "#B91C1C",
@@ -30,5 +380,5 @@
       "teks2": "#475569"
     }
   },
-  "versi": 0
+  "versi": 39
 }
