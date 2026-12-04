@@ -34,8 +34,14 @@
         if (st.tab === 'Link') isi.innerHTML = tabelLink(d.rows);
         else isi.innerHTML = d.rows.length ? '<div class="grid g2 stagger">' + d.rows.map(function (r, i) { return kartuPendaftaran(r, i); }).join('') + '</div>' : '<div class="kartu pad">' + MR.UI.kosong(st.tab === 'Baru' ? 'Tidak ada pendaftaran menunggu' : 'Belum ada data', st.tab === 'Baru' ? 'Semua pendaftaran sudah diproses. Bagikan link resmi untuk menerima pendaftaran baru.' : '') + '</div>';
         ctx.on('seg', '.seg', function (s, ev) { st.tab = ev.detail.v; R.tampilkan({ diam: true, bingkai: true }); });
+        ctx.on('change', '[data-link-aktif]', function (c) {
+          var on = c.checked, tok = c.dataset.linkAktif;
+          API.T('daftar.linkAtur', { token: tok, aktif: on }).then(function () { MR.UI.toast(on ? 'Link diaktifkan.' : 'Link dinonaktifkan — orang yang membuka akan diminta menghubungi Admin.', 'ok'); R.segarkanDiam(); }, function (er) { c.checked = !on; MR.UI.galat(er); });
+        });
         ctx.aksi({
           buatLink: function () { formLink(); },
+          buatAbadi: function () { formLinkAbadi(); },
+          dok: function (t) { W.bukaDokumen({ dok_id: t.dataset.id }, t); },
           buka: function (t) { var r = d.rows.filter(function (x) { return x.id === t.dataset.id; })[0]; if (r) detailPendaftaran(r, d); },
           salinLink: function (t) { UI2.salin(t.dataset.lunas ? W.urlLunas(t.dataset.token) : W.urlDaftar(t.dataset.token), 'Link disalin.'); },
           waLink: function (t) { W.open('https://wa.me/?text=' + encodeURIComponent((t.dataset.lunas ? 'Link pelunasan resmi ' : 'Link pendaftaran resmi ') + App.publik.nama_app + ':\n' + (t.dataset.lunas ? W.urlLunas(t.dataset.token) : W.urlDaftar(t.dataset.token))), '_blank', 'noopener'); }
@@ -57,14 +63,37 @@
       '<div class="baris bungkus mt8" style="gap:6px">' + chipBayar(r.pembayaran) + (dup ? '<span class="status habis polos">' + ik('segitiga', 'k') + 'Mirip siswa terdaftar</span>' : '') + (r.status === 'Diverifikasi' ? '<span class="kecil redup">oleh ' + e(r.diverifikasi_oleh) + '</span>' : '') + '</div></div>';
   }
   function tabelLink(rows) {
-    return '<div class="kartu">' + UI2.tabel({ kolom: [
-      { label: 'Link', f: function (l) { return '<div class="sel-utama"><span class="ubin" style="width:34px;height:34px">' + ik(l.tipe === 'perpanjangan' ? 'segar' : l.tipe === 'pelunasan' ? 'dompet' : 'tautan', 'k') + '</span><span class="tumpuk"><b class="kecil">' + e(l.tipe === 'perpanjangan' ? 'Perpanjangan · ' + l.untuk : l.tipe === 'pelunasan' ? 'Pelunasan · ' + l.untuk : 'Pendaftaran baru') + '</b><small>' + e(l.catatan || l.token) + '</small></span></div>'; } },
+    var abadi = rows.filter(function (l) { return l.abadi; }), lain = rows.filter(function (l) { return !l.abadi; });
+    function judulLink(l) { return l.umum ? 'Perpanjangan umum (semua orang tua)' : l.tipe === 'perpanjangan' ? 'Perpanjangan · ' + l.untuk : l.tipe === 'pelunasan' ? 'Pelunasan · ' + l.untuk : 'Pendaftaran baru'; }
+    return '<section class="kartu"><div class="kartu-kepala"><span class="ubin ungu">' + ik('abadi') + '</span><div class="tumpuk tumbuh"><h2>Link abadi</h2><p>Tidak kedaluwarsa & bisa dipakai berulang — cocok untuk bio Instagram, brosur, atau disimpan orang tua.</p></div><button type="button" class="btn kecil primer" data-a="buatAbadi">' + ik('plus', 'k') + 'Link abadi</button></div><div class="kartu-isi">' +
+      (abadi.length ? '<div class="link-abadi-kartu">' + abadi.map(function (l) {
+        var url = W.urlDaftar(l.token), on = l.status === 'Aktif';
+        return '<div class="link-abadi-item' + (on ? '' : ' nonaktif') + '"><div class="baris" style="gap:8px"><span class="ubin" style="width:34px;height:34px">' + ik(l.tipe === 'perpanjangan' ? 'segar' : 'tambahOrang', 'k') + '</span><div class="tumpuk tumbuh" style="min-width:0"><b class="kecil">' + e(judulLink(l)) + '</b><span class="kecil redup satu-baris">' + e(l.catatan || '') + '</span></div><label class="saklar" title="Aktif / nonaktif"><input type="checkbox" data-link-aktif="' + e(l.token) + '"' + (on ? ' checked' : '') + ' aria-label="Aktifkan link"><i></i></label></div>' +
+          '<div class="link-url">' + e(url) + '</div><div class="baris" style="gap:6px"><span class="lencana-abadi">' + ik('abadi', 'k') + 'Abadi</span><span class="kecil redup">' + l.dipakai_kali + '× dipakai</span></div>' +
+          (on ? '<div class="baris" style="gap:6px"><button type="button" class="btn kecil tumbuh" data-a="salinLink" data-token="' + e(l.token) + '">' + ik('salin', 'k') + 'Salin link</button><button type="button" class="btn kecil wa" data-a="waLink" data-token="' + e(l.token) + '" aria-label="Kirim via WhatsApp">' + ik('wa', 'k') + 'WA</button></div>' : '<span class="kecil redup">Nonaktif — tidak bisa dipakai</span>') + '</div>';
+      }).join('') + '</div>' : MR.UI.kosong('Belum ada link abadi', 'Buat satu link tetap untuk pendaftaran baru dan satu untuk perpanjangan umum.')) + '</div></section>' +
+      '<section class="kartu mt16"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>Link sementara</h2><p>Berbatas waktu / sekali pakai — untuk calon tertentu</p></div></div>' + UI2.tabel({ kolom: [
+      { label: 'Link', f: function (l) { return '<div class="sel-utama"><span class="ubin" style="width:34px;height:34px">' + ik(l.tipe === 'perpanjangan' ? 'segar' : l.tipe === 'pelunasan' ? 'dompet' : 'tautan', 'k') + '</span><span class="tumpuk"><b class="kecil">' + e(judulLink(l)) + '</b><small>' + e(l.catatan || l.token) + '</small></span></div>'; } },
       { label: 'Status', f: function (l) { return UI2.status(l.status); } },
-      { label: 'Penggunaan', f: function (l) { return l.sekali_pakai === 'Y' ? 'Sekali pakai' : 'Berkali-kali'; } },
+      { label: 'Penggunaan', f: function (l) { return (l.sekali_pakai === 'Y' ? 'Sekali pakai' : 'Berkali-kali') + (l.dipakai_kali ? ' · ' + l.dipakai_kali + '×' : ''); } },
       { label: 'Berlaku sampai', f: function (l) { return e(F.waktu(l.kedaluwarsa)); } },
       { label: 'Aksi', f: function (l) { var lu = l.tipe === 'pelunasan' ? ' data-lunas="1"' : ''; return l.status === 'Aktif' ? '<div class="baris"><button type="button" class="btn kecil" data-a="salinLink" data-token="' + e(l.token) + '"' + lu + '>' + ik('salin', 'k') + 'Salin</button><button type="button" class="btn kecil wa" data-a="waLink" data-token="' + e(l.token) + '"' + lu + ' aria-label="Kirim via WhatsApp">' + ik('wa', 'k') + '</button></div>' : '<span class="redup kecil">—</span>'; } }
-    ], baris: rows, kosong: 'Belum ada link', kosongSub: 'Buat link resmi lalu bagikan ke calon siswa.' }) + '</div>';
+    ], baris: lain, kosong: 'Belum ada link', kosongSub: 'Buat link resmi lalu bagikan ke calon siswa.' }) + '</section>';
   }
+  function formLinkAbadi() {
+    var m = MR.UI.modal({ judul: 'Buat link abadi', sub: 'Tidak kedaluwarsa dan bisa dipakai berkali-kali. Admin bisa menonaktifkannya kapan saja.', sempit: true, isi: '<form class="form"><div class="fld"><label>Untuk</label>' + UI2.seg('tipeAbadi', [{ v: 'baru', label: 'Pendaftaran baru', ikon: 'tambahOrang' }, { v: 'umum', label: 'Perpanjangan umum', ikon: 'segar' }], 'baru', 'lebar') + '</div>' +
+      '<p class="kecil redup fld" id="ket-abadi">Satu link untuk semua calon siswa baru (mis. di bio Instagram).</p>' + UI2.fld({ k: 'catatan', label: 'Catatan (opsional)', ph: 'mis. Bio Instagram / Brosur Desember' }) + '</form>',
+      kaki: '<button type="button" class="btn" data-tutup>Batal</button><button type="button" class="btn primer" data-ok>' + ik('abadi', 'k') + 'Buat link abadi</button>' });
+    var tipe = 'baru'; UI2.hidupkanSeg(m.el);
+    m.el.addEventListener('seg', function (ev) { tipe = ev.detail.v; m.el.querySelector('#ket-abadi').textContent = tipe === 'umum' ? 'Orang tua memasukkan Kode Akses + PIN (atau masuk Google), memilih paket anaknya, lalu mengisi formulir perpanjangan.' : 'Satu link untuk semua calon siswa baru (mis. di bio Instagram).'; });
+    m.el.querySelector('[data-ok]').onclick = function () {
+      var v = UI2.baca(m.el.querySelector('form'));
+      MR.UI.kerja(this, function () { return API.T('daftar.linkBuat', tipe === 'umum' ? { tipe: 'perpanjangan', umum: true, catatan: v.catatan } : { tipe: 'baru', abadi: true, catatan: v.catatan }); }).then(function (r) { m.tutup(); W.tampilLink(r); R.muatUlang(); }).catch(function () { });
+    };
+  }
+  W.linkAbadiSiswa = function (siswaId, tombol) {
+    return MR.UI.kerja(tombol, function () { return API.T('daftar.linkBuat', { tipe: 'perpanjangan', siswa_id: siswaId }); }).then(function (r) { W.tampilLink(r); }).catch(function () { });
+  };
   function formLink() {
     API.Q('siswa.list').then(function (sl) {
       var enr = sl.rows.filter(function (s) { return s.paket && s.paket.status !== 'Selesai'; }).map(function (s) { return { v: s.paket.enr_id, l: s.nama + ' · ' + s.paket.paket + ' (' + s.paket.sesi_terpakai + '/' + s.paket.sesi_total + ')' }; });
@@ -73,6 +102,7 @@
         '<div class="fld" data-k="enr_id" id="fld-enr" hidden><label>Paket yang diperpanjang</label><select class="inp" name="enr_id"><option value="">— Pilih siswa —</option>' + enr.map(function (x) { return '<option value="' + e(x.v) + '">' + e(x.l) + '</option>'; }).join('') + '</select><span class="galat"></span></div>' +
         UI2.fld({ k: 'hari', label: 'Berlaku (hari)', tipe: 'number', v: 7, l: 'l3', attr: ' min="1" max="30"' }) +
         '<div class="fld l3"><label>Penggunaan</label><label class="cek" style="height:var(--tinggi-input);align-items:center"><input type="checkbox" name="sekali_pakai" checked><span>Sekali pakai</span></label></div>' +
+        '<p class="kecil redup fld">' + ik('abadi', 'k') + ' Butuh link tetap tanpa kedaluwarsa? Pakai <b>Link abadi</b> di tab Link resmi.</p>' +
         UI2.fld({ k: 'catatan', label: 'Catatan (opsional)', ph: 'mis. nama calon siswa atau sumber promosi' }) + '</form>',
         kaki: '<button type="button" class="btn" data-tutup>Batal</button><button type="button" class="btn primer" data-ok>' + ik('tautan', 'k') + 'Buat link</button>' });
       var tipe = 'baru';
@@ -101,6 +131,7 @@
           (dt.kontak ? '<a class="btn wa kecil mt12" target="_blank" rel="noopener" href="' + UI2.waLink(dt.kontak, 'Halo ' + (dt.nama_ortu || '') + ', kami dari ' + App.publik.nama_app + ' terkait pendaftaran ' + dt.nama + '.') + '">' + ik('wa', 'k') + 'Chat orang tua</a>' : '') + '</div>' +
         '<div class="kartu pad mt12"><div class="baris ujung"><b>Pembayaran</b><span>' + (r.paket ? UI2.lencana(r.paket.kategori) : '') + '</span></div><div class="baris ujung mt8"><span class="kecil">' + (r.paket ? e(r.paket.nama) : '-') + '<br><span class="redup">' + e(r.kolam) + (r.tipe_air ? ' · ' + e(r.tipe_air) : '') + (r.wilayah ? ' · ' + e(r.wilayah) : '') + '</span></span><b class="nominal">' + F.rp(r.tagihan) + '</b></div>' +
           '<div id="bayar-wadah" class="mt12"></div><div class="kecil redup mt8">Persetujuan data: ' + e(F.waktu(r.persetujuan_data_at)) + ' WIB</div></div>' +
+        '<div class="kartu pad mt12"><div class="baris ujung"><b>Dokumen</b><span class="kecil redup">Invoice & kwitansi berkop</span></div><div class="baris bungkus mt8" style="gap:6px" id="dok-tombol"></div><div id="dok-daftar" class="mt8"></div></div>' +
       '</div><div>' +
         (bolehV ? '<form class="kartu pad lengket" id="f-verif"><b>Verifikasi & aktifkan</b><p class="kecil redup">Paket hanya aktif bila semua pembayaran valid (wajib lunas). Koreksi nama/tanggal lahir tercatat di log audit.</p><div id="cek-lunas" class="mt12"></div><div class="form mt12">' +
           UI2.fld({ k: 'nama', label: 'Nama siswa', v: dt.nama, l: 'l3' }) + UI2.fld({ k: 'tgl_lahir', label: 'Tanggal lahir', tipe: 'date', v: dt.tgl_lahir, l: 'l3' }) +
@@ -136,9 +167,17 @@
         : pb.rincian.filter(function (x) { return x.status === 'menunggu'; }).map(function (x) { return '<label class="cek mt8"><input type="checkbox" name="valid_' + x.idx + '" data-valid="' + x.idx + '"><span>Bukti <b>' + e(x.untuk) + '</b> (' + F.rp(x.nominal) + ') sudah dicek & valid</span></label>'; }).join('') +
           (pb.sisa ? '<div class="peringatan warn mt8">' + ik('segitiga') + '<div><b>Belum lunas</b>' + pb.sisa + ' pembayaran belum ada/ditolak. Paket belum bisa diaktifkan.</div></div>' : '');
     }
-    function setPb(x) { pb = r.pembayaran = x; gambarBayar(); }
+    function setPb(x) { pb = r.pembayaran = x; gambarBayar(); gambarDok(); }
+    function gambarDok() {
+      var w = m.el.querySelector('#dok-tombol'); if (!w) return;
+      w.innerHTML = '<button type="button" class="btn kecil" data-dok="invoice" data-ref="' + e(r.id) + '">' + ik('dokumen', 'k') + 'Invoice</button>' +
+        pb.rincian.filter(function (x) { return x.status === 'valid' && x.nominal > 0; }).map(function (x) { return '<button type="button" class="btn kecil" data-dok="kwitansi" data-ref="' + e(r.id + '#' + x.idx) + '">' + ik('kwitansi', 'k') + 'Kwitansi' + (pb.rincian.length > 1 ? ' · ' + e(x.untuk) : '') + '</button>'; }).join('');
+      API.Q('dokumen.daftar', { ref: r.id }, { segar: true, diam: true }).then(function (h) { var el = m.el.querySelector('#dok-daftar'); if (el) el.innerHTML = W.daftarDokumen(h.rows, 'Belum ada dokumen terbit. Invoice terbit otomatis saat formulir dikirim; kwitansi saat pembayaran divalidasi.'); }).catch(function () { });
+    }
+    m.on('click', '[data-dok]', function (t) { W.bukaDokumen({ jenis: t.dataset.dok, ref: t.dataset.ref }, t).then(function () { gambarDok(); }); });
+    m.on('click', '[data-a=dok]', function (t) { W.bukaDokumen({ dok_id: t.dataset.id }, t); });
     function bayar(aksi, idx, extra) { return API.T('daftar.bayar', Object.assign({ id: r.id, idx: idx, aksi: aksi }, extra || {})).then(function (h) { setPb(h.pembayaran); return h; }); }
-    gambarBayar();
+    gambarBayar(); gambarDok();
     m.on('click', '[data-b]', function (t) {
       var aksi = t.dataset.b, idx = Number(t.dataset.i);
       if (aksi === 'valid' || aksi === 'reset') MR.UI.kerja(t, function () { return bayar(aksi, idx); }).then(function () { MR.UI.toast(aksi === 'valid' ? 'Bukti ditandai valid.' : 'Status pembayaran dikembalikan.', 'ok'); }).catch(function () { });
@@ -293,7 +332,7 @@
             '<div class="mt12">' + UI2.progres(p) + '</div>' +
             '<div class="grid g4 mt12 kecil">' + [['Pelatih', p.pelatih], ['Lokasi', (p.lokasi === 'Home Visit' ? 'HV · ' : '') + p.kolam + (p.tipe_air ? ' · ' + p.tipe_air : '')], ['Mulai', F.tgl(p.tgl_mulai)], ['Berlaku sampai', p.tgl_kedaluwarsa ? F.tgl(p.tgl_kedaluwarsa) : 'Tanpa batas']].concat(p.wilayah ? [['Wilayah', p.wilayah]] : []).map(function (x) { return '<div><div class="redup">' + x[0] + '</div><b>' + e(x[1]) + '</b></div>'; }).join('') + '</div>' +
             (p.sesi_bawaan ? '<p class="kecil redup mt8">Termasuk ' + p.sesi_bawaan + ' sesi dibawa dari paket sebelumnya.</p>' : '') + (p.sesi_lebih ? '<p class="kecil teks-warn mt8">' + p.sesi_lebih + ' sesi lebih (absen setelah paket HABIS).</p>' : '') +
-            (p.status !== 'Selesai' && b.kelola ? '<div class="baris bungkus mt12"><button type="button" class="btn kecil" data-x="ubahPaket" data-enr="' + e(p.enr_id) + '">' + ik('pensil', 'k') + 'Ubah pelatih/kolam</button><button type="button" class="btn kecil" data-x="peserta" data-enr="' + e(p.enr_id) + '">' + ik('orang2', 'k') + 'Peserta (' + p.peserta.length + ')</button>' + (b.link ? '<button type="button" class="btn kecil wa" data-x="link" data-enr="' + e(p.enr_id) + '">' + ik('wa', 'k') + 'Link perpanjangan</button>' : '') + '<button type="button" class="btn kecil bahaya" data-x="selesai" data-enr="' + e(p.enr_id) + '">Selesaikan</button></div>' : '') +
+            (p.status !== 'Selesai' && b.kelola ? '<div class="baris bungkus mt12"><button type="button" class="btn kecil" data-x="ubahPaket" data-enr="' + e(p.enr_id) + '">' + ik('pensil', 'k') + 'Ubah pelatih/kolam</button><button type="button" class="btn kecil" data-x="peserta" data-enr="' + e(p.enr_id) + '">' + ik('orang2', 'k') + 'Peserta (' + p.peserta.length + ')</button>' + (b.link ? '<button type="button" class="btn kecil wa" data-x="link" data-enr="' + e(p.enr_id) + '">' + ik('wa', 'k') + 'Link perpanjangan</button><button type="button" class="btn kecil" data-x="linkAbadi" title="Link tetap untuk siswa ini — selalu memakai paket terbarunya">' + ik('abadi', 'k') + 'Link abadi</button>' : '') + '<button type="button" class="btn kecil bahaya" data-x="selesai" data-enr="' + e(p.enr_id) + '">Selesaikan</button></div>' : '') +
             (p.riwayat && p.riwayat.length ? '<details class="mt12"><summary class="kecil tebal" style="cursor:pointer">Riwayat kehadiran (' + p.riwayat.length + ')</summary>' + UI2.tabel({ baris: p.riwayat, kolom: [{ label: 'Ke', f: function (a) { return '#' + a.pertemuan_ke; } }, { label: 'Tanggal', f: function (a) { return e(F.tglHari(a.tanggal)); } }, { label: 'Status', f: function (a) { return a.peserta.filter(function (x) { return x.siswa_id === s.siswa_id; }).map(function (x) { return UI2.status(x.status); }).join(' ') + (a.dihitung ? '' : ' <span class="kecil redup">tidak dihitung</span>') + (a.sesi_lebih ? ' <span class="status warn polos">lebih</span>' : '') + (a.koreksi ? ' <span class="status netral polos">koreksi</span>' : ''); } }, { label: 'Pelatih', k: 'pelatih' }, { label: 'Waktu server', f: function (a) { return e(F.jam(a.waktu_server)) + (a.via_buka_kunci ? ' · buka kunci' : ''); } }] }) + '</details>' : '') +
             '</div>';
         }).join('') : '<div class="kartu pad">' + MR.UI.kosong('Belum ada paket', 'Tambahkan paket untuk mulai menjadwalkan latihan.') + '</div>') +
@@ -309,6 +348,7 @@
         if (x === 'ubahPaket') ubahPaket(p);
         if (x === 'peserta') ubahPeserta(p, s);
         if (x === 'link') W.buatLinkPerpanjangan(enr, t);
+        if (x === 'linkAbadi') W.linkAbadiSiswa(s.siswa_id, t);
         if (x === 'selesai') UI2.mintaTeks({ judul: 'Selesaikan paket?', pesan: 'Paket ditutup (status Selesai) dan slot jadwal dinonaktifkan. Riwayat tetap tersimpan.', label: 'Alasan', ph: 'mis. tidak melanjutkan / pindah kota', ok: 'Selesaikan paket', bahaya: true, min: 3 }).then(function (al) { if (al) API.T('paket.selesai', { enr_id: enr, alasan: al }).then(function () { MR.UI.toast('Paket diselesaikan.', 'ok'); m.tutup(); R.muatUlang(); }).catch(MR.UI.galat); });
         if (x === 'resetPin') MR.UI.konfirmasi({ judul: 'Reset PIN orang tua?', pesan: 'PIN lama langsung tidak berlaku dan sesi orang tua di semua perangkat berakhir.', ok: 'Reset PIN', bahaya: true }).then(function (y) { if (y) API.T('akun.reset', { user_id: d.ortu.user_id }).then(W.tampilRahasiaBaru).catch(MR.UI.galat); });
       });

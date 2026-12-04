@@ -57,13 +57,16 @@
 
   function buatEnv(Inti, o) {
     o = o || {};
-    var db = new MemDB(Inti, o.data), cache = {}, rahasia = Object.assign({ PEPPER: 'demo-pepper', SYNC_SECRET: 'demo' }, o.rahasia || {}), berkas = o.berkas || {}, selisih = o.selisihMs || 0;
+    var db = new MemDB(Inti, o.data), cache = {}, rahasia = Object.assign({ PEPPER: 'demo-pepper', SYNC_SECRET: 'demo', GOOGLE_CLIENT_ID: 'demo-swim-academy.apps.googleusercontent.com' }, o.rahasia || {}), berkas = o.berkas || {}, selisih = o.selisihMs || 0;
     var env = {
       mode: 'demo', db: db, berkas: berkas, rahasiaDemo: rahasia,
       sekarang: function () { return Date.now() + (env.selisihMs || 0); }, selisihMs: selisih,
       sha256: sha256, hmac: function (teks) { return sha256('hmac|' + rahasia.PEPPER + '|' + teks).slice(0, 43); },
       acak: acak, kunci: function (fn) { return fn(); },
       rahasia: function (k) { return rahasia[k] || ''; },
+      setRahasia: function (k, v) { if (k !== 'GOOGLE_CLIENT_ID') throw new Error('Kunci tidak diizinkan.'); if (v) rahasia[k] = String(v); else delete rahasia[k]; },
+      /* Demo: "token" Google berbentuk demo:<email> (tanpa jaringan). Server asli memverifikasi ID token ke Google. */
+      verifikasiGoogle: function (cred, cid) { var m = /^demo:([^\s@]+@[^\s@]+\.[^\s@]+)$/.exec(String(cred || '')); return m && cid ? { email: m[1].toLowerCase(), nama: '', foto: '' } : null; },
       cacheGet: function (k) { var c = cache[k]; if (!c || c.x < Date.now()) return null; return c.v; },
       cachePut: function (k, v, ttl) { cache[k] = { v: v, x: Date.now() + (ttl || 600) * 1000 }; },
       versiTabel: function (list) { return list.map(function (t) { return db.v[t] || 0; }).join('.'); },

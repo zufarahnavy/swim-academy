@@ -30,14 +30,23 @@
     /* Contoh tipe air untuk demo (data asli klien diisi Admin di Pengaturan → Kolam) */
     db.ubah('Kolam', [['KL-B01', 'Air Hangat'], ['KL-B05', 'Air Hangat dan Dingin'], ['KL-B13', 'Air Dingin'], ['KL-B17', 'Air Hangat'], ['KL-J01', 'Air Hangat dan Dingin'], ['KL-J02', 'Air Dingin']].map(function (x) { return { kolam_id: x[0], tipe_air: x[1] }; }));
     var PK = {}, KOL = {};
-    K.paket.forEach(function (x) { PK[x[0]] = { id: 'PK-' + x[0], kunci: x[0], nama: x[1], jenis: x[2], lokasi: x[3], sesi: x[4], termasuk: x[5], masa: x[7] }; });
+    var JENIS_PROG = { trial: 'Trial', baby_swim: 'Baby Swim', hydrotherapy: 'Hydrotherapy' }, LABEL_KELAS = { privat: 'Privat', couple: 'Couple', kelas: 'Kelas' };
+    /* v1.4: paket = [kunci, nama, program, lokasi, kelas, sesi, termasuk, maks, masa] */
+    K.paket.forEach(function (x) { PK[x[0]] = { id: 'PK-' + x[0], kunci: x[0], nama: x[1], program: x[2], lokasi: x[3], kelas: x[4], jenis: JENIS_PROG[x[2]] || LABEL_KELAS[x[4]], sesi: x[5], termasuk: x[6], masa: x[8] }; });
     K.kolam.forEach(function (x) { KOL[x[0]] = { wil: x[3], tier: x[4], nama: x[1] }; });
     function hargaDemo(pk, kolamId, n) {
       var kl = KOL[kolamId], tier = pk.lokasi === 'Kolam' ? kl.tier : '', cocok = K.harga.filter(function (h) { return h[0] === pk.kunci && h[1] === kl.wil && (h[2] === tier || h[2] === ''); }).sort(function (a, b) { return b[2].length - a[2].length; })[0];
       return cocok ? (cocok[4] === 'per_peserta' ? cocok[3] * n : cocok[3]) : 0;
     }
-    function tarifUntuk(kat, coach, wil) { if (kat === 'Privat' && coach === 'CO-01') return 60000; var t = K.tarif.filter(function (x) { return x[0] === kat; })[0]; return t ? (wil === 'WL-JKT' ? t[2] : t[1]) : 0; }
-    T('Tarif_Honor', [{ tarif_id: 'TRF-BUDI-PRIVAT', kategori_sesi: 'Privat', coach_id: 'CO-01', tarif: 60000, berlaku_mulai: mulaiHarga, aktif: 'Y', updated_by: 'USR-OWNER', updated_at: waktu(mulaiHarga), wilayah_id: 'WL-BDG' }]);
+    /* Honor per pertemuan usai (matriks v1.4) — Budi punya tarif khusus Reguler Privat Kolam 60 rb */
+    function tarifUntuk(pk, coach, wil) {
+      var lok = pk.lokasi === 'Home Visit' ? 'home_visit' : 'pool';
+      if (pk.program === 'reguler' && pk.kelas === 'privat' && lok === 'pool' && coach === 'CO-01') return 60000;
+      var t = K.tarif.filter(function (x) { return x[0] === pk.program && x[1] === lok && (x[2] === pk.kelas || x[2] === ''); })[0];
+      return t ? (wil === 'WL-JKT' ? t[4] : t[3]) : 0;
+    }
+    T('Tarif_Honor', [{ tarif_id: 'TRF-BUDI-PRIVAT', kategori_sesi: '', coach_id: 'CO-01', tarif: 60000, berlaku_mulai: mulaiHarga, aktif: 'Y', updated_by: 'USR-OWNER', updated_at: waktu(mulaiHarga), wilayah_id: 'WL-BDG', program_type: 'reguler', location_type: 'pool', class_type: 'privat', paket_id: '' }]);
+    var honorAbs = {};
     function kolamUntuk(j) {
       var w = WIL[j.c], lok = PK[j.pk].lokasi;
       if (lok === 'Home Visit') return w === 'WL-JKT' ? 'KL-JHV' : 'KL-BHV';
@@ -127,6 +136,7 @@
         u.tanggal.forEach(function (tgl, ti) {
           pert++; var aid = 'ABS-' + (70001 + absRows.length), izin = ti === u.izinKe, st = izin ? ids.map(function () { return 'Izin'; }) : statusPeserta(ids.length);
           var dihitung = st.some(function (x) { return x === 'Hadir' || x === 'Hangus'; });
+          honorAbs[aid] = tarifUntuk(u.paket, j.c, wil);
           absRows.push({ absen_id: aid, enr_id: enr, pertemuan_ke: pert, tanggal: tgl, coach_id: j.c, kategori_sesi: kat, kolam_id: j.k, dihitung: dihitung ? 'Y' : 'T', sesi_lebih: 'T', dibuat_oleh: 'USR-' + ({ 'CO-01': 'BUDI', 'CO-02': 'MEILIN', 'CO-03': 'HENDRA', 'CO-04': 'DONI', 'CO-05': 'RINA', 'CO-06': 'SARI' })[j.c], waktu_server: (function (w) { var b = U.waktuWIB(now - 60000); return tgl === hariIni && w > b ? b : w; })(waktu(tgl, tambahMenit(jamSelesai, 7 + Math.floor(rng() * 40)))), via_buka_kunci: 'T', status_rekam: 'aktif', koreksi_dari: '', catatan: '', wilayah_id: wil, pengganti: ji === 4 && ti === 1 ? 'Hendra Kusuma' : '' });
           ids.forEach(function (sid, si) { apRows.push({ ap_id: aid + ':' + sid, absen_id: aid, siswa_id: sid, status: st[si] }); });
         });
@@ -143,16 +153,17 @@
     T('Siswa', siswaRows); T('Paket_Aktif', enrRows); T('Paket_Peserta', ppRows); T('Absensi_Sesi', absRows); T('Absensi_Peserta', apRows); T('Jadwal', jadRows);
 
     /* Pengeluaran bulanan: tiket kolam, honor pelatih (bulan sebelumnya), lain-lain */
+    /* v1.4: honor bulan lalu & bulan ini dicatat per sesi (Honor_Pelatih) — bulan sebelumnya tetap sebagai pengeluaran gabungan lama */
     var bulanAwal = U.bulanDari(enrRows.reduce(function (m, e) { return e.tgl_mulai < m ? e.tgl_mulai : m; }, hariIni)), bulanKini = U.bulanDari(hariIni), b = bulanAwal, honorBulan = {};
-    var sesiCoach = {};
-    absRows.forEach(function (a) { if (a.dihitung !== 'Y') return; var bl = U.bulanDari(a.tanggal), kc = bl + '|' + a.coach_id; honorBulan[bl] = (honorBulan[bl] || 0) + tarifUntuk(a.kategori_sesi, a.coach_id, a.wilayah_id); sesiCoach[kc] = (sesiCoach[kc] || 0) + 1; });
+    var bulanHonorSesi = U.geserBulan(bulanKini, -1), sesiCoach = {};
+    absRows.forEach(function (a) { if (a.dihitung !== 'Y') return; var bl = U.bulanDari(a.tanggal), kc = bl + '|' + a.coach_id; honorBulan[bl] = (honorBulan[bl] || 0) + (honorAbs[a.absen_id] || 0); sesiCoach[kc] = (sesiCoach[kc] || 0) + 1; });
     Object.keys(sesiCoach).forEach(function (kc) { var n = sesiCoach[kc], bl = kc.split('|')[0]; honorBulan[bl] += n >= 80 ? 150000 : n >= 50 ? 100000 : 0; });   /* bonus target sesi */
     var KOLAM_SEWA = [['KL-B01', 450000], ['KL-B13', 350000], ['KL-B05', 250000], ['KL-J01', 900000], ['KL-J02', 600000]];
     while (b <= bulanKini) {
       var t5 = b + '-05', t3 = b + '-03', t18 = b + '-18';
       if (t5 <= hariIni) KOLAM_SEWA.forEach(function (k) { trxRows.push({ trx_id: 'TRX-' + (20001 + trxRows.length), tanggal: t5, tipe: 'Pengeluaran', kategori_id: kategoriKas('Tiket & Member Kolam'), nama: KOL[k[0]].nama, nominal: k[1] + Math.round(rng() * 4) * 100000, penjelasan: 'Tiket & member kolam ' + U.namaBulan(b), enr_id: '', bukti_file_id: '', status: 'aktif', alasan_batal: '', dibuat_oleh: 'USR-ADMIN', dibuat_at: waktu(t5, '10:00'), diubah_oleh: '', diubah_at: '' }); });
       var bl0 = U.geserBulan(b, -1);
-      if (t3 <= hariIni && honorBulan[bl0]) trxRows.push({ trx_id: 'TRX-' + (20001 + trxRows.length), tanggal: t3, tipe: 'Pengeluaran', kategori_id: kategoriKas('Honor Pelatih'), nama: 'Honor pelatih ' + U.namaBulan(bl0), nominal: honorBulan[bl0], penjelasan: 'Transfer honor 6 pelatih', enr_id: '', bukti_file_id: '', status: 'aktif', alasan_batal: '', dibuat_oleh: 'USR-OWNER', dibuat_at: waktu(t3, '11:00'), diubah_oleh: '', diubah_at: '' });
+      if (t3 <= hariIni && honorBulan[bl0] && bl0 < bulanHonorSesi) trxRows.push({ trx_id: 'TRX-' + (20001 + trxRows.length), tanggal: t3, tipe: 'Pengeluaran', kategori_id: kategoriKas('Honor Pelatih'), nama: 'Honor pelatih ' + U.namaBulan(bl0), nominal: honorBulan[bl0], penjelasan: 'Transfer honor 6 pelatih', enr_id: '', bukti_file_id: '', status: 'aktif', alasan_batal: '', dibuat_oleh: 'USR-OWNER', dibuat_at: waktu(t3, '11:00'), diubah_oleh: '', diubah_at: '' });
       if (t18 <= hariIni && rng() < 0.75) { var pilih = Math.floor(rng() * 4); trxRows.push({ trx_id: 'TRX-' + (20001 + trxRows.length), tanggal: t18, tipe: 'Pengeluaran', kategori_id: kategoriKas(['Perlengkapan Latihan', 'Perlengkapan Latihan', 'Lomba/Event', 'Reimburse'][pilih]), nama: ['Toko Olahraga Bahari', 'Aquatic Gear ID', 'Panitia Fun Swim Bandung', 'Coach Hendra Kusuma'][pilih], nominal: [450000, 850000, 600000, 175000][pilih], penjelasan: ['Kickboard EVA & pull buoy', 'Kacamata renang cadangan', 'Pendaftaran lomba antar-klub', 'Transport home visit'][pilih], enr_id: '', bukti_file_id: '', status: 'aktif', alasan_batal: '', dibuat_oleh: 'USR-ADMIN', dibuat_at: waktu(t18, '13:00'), diubah_oleh: '', diubah_at: '' }); }
       b = U.geserBulan(b, 1);
     }
@@ -172,6 +183,9 @@
       { token: 'LNKKIRANA01', form_id: 'FRM-0001', tipe: 'baru', enr_id: '', kedaluwarsa: U.waktuWIB(now + 6 * 864e5), sekali_pakai: 'Y', dipakai: 'Y', catatan: 'Kirana', dibuat_oleh: 'USR-ADMIN', dibuat_at: jamNow(60 * 30) },
       { token: 'LNKRAYYAN02', form_id: 'FRM-0001', tipe: 'perpanjangan', enr_id: rayyan ? rayyan.enr_id : '', kedaluwarsa: U.waktuWIB(now + 5 * 864e5), sekali_pakai: 'Y', dipakai: 'Y', catatan: 'Perpanjangan Rayyan', dibuat_oleh: 'USR-ADMIN', dibuat_at: jamNow(60 * 20) },
       { token: 'LNKLAMA99', form_id: 'FRM-0001', tipe: 'baru', enr_id: '', kedaluwarsa: U.waktuWIB(now - 2 * 864e5), sekali_pakai: 'Y', dipakai: 'T', catatan: 'Kedaluwarsa (contoh)', dibuat_oleh: 'USR-ADMIN', dibuat_at: jamNow(60 * 24 * 9) },
+      { token: 'ABADI-DAFTAR', form_id: 'FRM-0001', tipe: 'baru', enr_id: '', kedaluwarsa: '', sekali_pakai: 'T', dipakai: 'T', catatan: 'Link pendaftaran abadi (bio Instagram)', dibuat_oleh: 'USR-ADMIN', dibuat_at: jamNow(60 * 24 * 20), abadi: 'Y', siswa_id: '', aktif: 'Y' },
+      { token: 'ABADI-PERPANJANG', form_id: 'FRM-0001', tipe: 'perpanjangan', enr_id: '', kedaluwarsa: '', sekali_pakai: 'T', dipakai: 'T', catatan: 'Link perpanjangan umum', dibuat_oleh: 'USR-ADMIN', dibuat_at: jamNow(60 * 24 * 20), abadi: 'Y', siswa_id: '', aktif: 'Y' },
+      { token: 'ABADI-KENZO', form_id: 'FRM-0001', tipe: 'perpanjangan', enr_id: '', kedaluwarsa: '', sekali_pakai: 'T', dipakai: 'T', catatan: 'Link perpanjangan Kenzo Alfarizqi', dibuat_oleh: 'USR-ADMIN', dibuat_at: jamNow(60 * 24 * 12), abadi: 'Y', siswa_id: 'SW-101', aktif: 'Y' },
       { token: 'DEMO-LUNAS', form_id: '', tipe: 'pelunasan', enr_id: '', kedaluwarsa: U.waktuWIB(now + 7 * 864e5), sekali_pakai: 'T', dipakai: 'T', catatan: 'Pelunasan REG-8942', dibuat_oleh: 'USR-ADMIN', dibuat_at: jamNow(60), reg_id: 'REG-8942' }
     ]);
     var buktiDemo = env.berkas ? 'assets/ilustrasi/bukti-transfer.svg' : '';
@@ -204,8 +218,18 @@
     T('Buka_Kunci', [{ id: 'BK-1001', coach_id: 'CO-03', tanggal: U.geserTgl(hariIni, -1), alasan: 'Sinyal area kolam Cilandak drop saat jam kelas', dibuat_oleh: 'USR-ADMIN', dibuat_at: waktu(U.geserTgl(hariIni, -1), '21:55'), berlaku_hingga: waktu(hariIni, '21:55') }]);
 
     /* Login lewat jalur resmi agar log audit & 'login terakhir' terisi */
-    Inti.jalankan(env, { action: 'auth.masuk', payload: { username: 'owner', sandi: 'demo1234' } });
-    Inti.jalankan(env, { action: 'auth.masuk', payload: { username: 'admin', sandi: 'demo1234' } });
+    var tokOw = (Inti.jalankan(env, { action: 'auth.masuk', payload: { username: 'owner', sandi: 'demo1234' } }).data || {}).token;
+    var tokAd = (Inti.jalankan(env, { action: 'auth.masuk', payload: { username: 'admin', sandi: 'demo1234' } }).data || {}).token;
+    /* v1.4: honor per sesi sejak awal bulan lalu → sebagian sudah dicairkan lewat Input Pengeluaran (terhubung), sisanya Siap Bayar */
+    Inti.jalankan(env, { action: 'honor.atur', token: tokAd, payload: { nilai: { mode: 'per_session', periode: 'mingguan', verifikasi: false, mulai: bulanHonorSesi + '-01' } } });
+    var tglBayar = bulanKini + '-03' <= hariIni ? bulanKini + '-03' : hariIni;
+    ['CO-01', 'CO-02', 'CO-04'].forEach(function (co) {
+      var ids = db.semua('Honor_Pelatih').filter(function (h) { return h.coach_id === co && h.status === 'READY_TO_PAY' && h.jenis === 'sesi' && h.periode === bulanHonorSesi; }).map(function (h) { return h.honor_id; });
+      if (ids.length) Inti.jalankan(env, { action: 'honor.bayar', token: tokAd, payload: { coach_id: co, honor_ids: ids, tanggal: tglBayar, metode: 'Transfer Bank', catatan: 'Honor ' + U.namaBulan(bulanHonorSesi) } });
+    });
+    /* Contoh dokumen terbit: invoice pendaftaran baru + kwitansi pendaftaran yang sudah diverifikasi */
+    ['REG-8941', 'REG-8942', 'REG-8800', 'REG-8801'].forEach(function (r) { Inti.jalankan(env, { action: 'dokumen.lihat', token: tokAd, payload: { jenis: 'invoice', ref: r } }); });
+    ['REG-8800#0', 'REG-8801#0'].forEach(function (r) { Inti.jalankan(env, { action: 'dokumen.lihat', token: tokAd, payload: { jenis: 'kwitansi', ref: r } }); });
     if (db.v) { db.v = {}; db.berubah = false; }
     return { siswa: siswaRows.length, paket: enrRows.length, absensi: absRows.length, transaksi: trxRows.length };
   }

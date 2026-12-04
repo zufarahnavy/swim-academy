@@ -1,6 +1,6 @@
 # Panduan Instalasi — Swim Academy: Dashboard Terintegrasi
 
-Versi aplikasi 1.3.0 · mengikuti PRD v1.1 + revisi operasional klien (3 Des 2026)
+Versi aplikasi 1.4.0 · mengikuti PRD v1.1 + revisi operasional klien (3 & 4 Des 2026)
 
 Aplikasi terdiri dari dua bagian:
 
@@ -27,6 +27,9 @@ Akun demo:
 | Orang tua | kode akses `SA-8829` + PIN `123456` (2 anak: Kenzo & Aisyah) |
 | Formulir pendaftaran contoh | `#/daftar/DEMO-BARU` |
 | Link pelunasan contoh | `#/lunas/DEMO-LUNAS` (peserta Kayla belum bayar) |
+| Link abadi (v1.4) | `#/daftar/ABADI-DAFTAR` (pendaftaran baru) · `#/daftar/ABADI-PERPANJANG` (perpanjangan umum, isi SA-8829 + 123456) |
+| Cek keaslian dokumen | `#/cek` lalu masukkan kode di bawah QR invoice/kwitansi |
+| Masuk dengan Google (simulasi) | Owner menyalakan **Pengaturan → Login Google**, lalu di halaman masuk mode Orang Tua ketik email `maya.kartika@mail.id` |
 
 Data demo tersimpan di browser dan **dibuat ulang setiap hari** supaya tanggal jadwal & absensi selalu relevan. Tombol **Reset data** di pita atas mengembalikannya kapan saja.
 
@@ -50,10 +53,10 @@ Data demo tersimpan di browser dan **dibuat ulang setiap hari** supaya tanggal j
 4. Klik **Simpan** (ikon disket).
 5. Pilih fungsi **`setupAppEnvironment`** di bilah atas → **Jalankan** → izinkan akses (Google akan menampilkan peringatan "aplikasi belum diverifikasi" karena ini skrip milik Anda sendiri: klik **Lanjutan → Buka Swim Academy API**).
 6. Buka **Log eksekusi**. Catat **sandi Owner awal** yang hanya tampil sekali. Fungsi ini otomatis:
-   - membuat folder `SwimAcademy/{Logo, Logo/Masuk, BuktiBayar, Materi, Backup, FotoProfil}` dan spreadsheet `Database — Swim Academy` berisi 28 sheet (termasuk `Wilayah` sejak v1.3.0);
+   - membuat folder `SwimAcademy/{Logo, Logo/Masuk, Logo/Dokumen, BuktiBayar, Materi, Backup, FotoProfil, Dokumen}` dan spreadsheet `Database — Swim Academy` berisi 31 sheet (termasuk `Wilayah` sejak v1.3.0; `Klasifikasi`, `Honor_Pelatih`, `Dokumen` sejak v1.4.0);
    - memasang proteksi pada sheet terkunci (`Config_Terkunci`, `Harga_Paket`, `Tarif_Honor`, `Aturan_Bisnis`, `Hak_Akses`, `Log_Audit`, `Pengguna`);
    - mengisi matriks Hak Akses, Aturan Bisnis (termasuk bonus target sesi), kategori kas (termasuk **Pemasukan Lain**, **Tiket & Member Kolam**, **Reimburse**, **Fee Admin**, **Perlengkapan Latihan**, **Lomba/Event**, **Refund**), rekening **BNI** & **DANA**, dan form pendaftaran;
-   - pada database baru: mengisi **katalog operasional klien** (wilayah Bandung & Cimahi dan Jakarta, 22 lokasi kolam/Home Visit, 26 paket, harga per wilayah & tier, tarif honor per wilayah);
+   - pada database baru: mengisi **katalog operasional klien v1.4** (kota Bandung & Cimahi dan Jakarta, 23 lokasi kolam/Home Visit, 42 paket, harga per kota & tier, matriks honor) dan **master klasifikasi 6 variabel**;
    - membuat rahasia di Script Properties dan memasang satu pemicu harian (00:10 WIB: paket kedaluwarsa + backup 30 hari).
 
    Aman dijalankan ulang: rahasia yang sudah ada **tidak ditimpa**, sheet/kolom hanya ditambah bila belum ada.
@@ -77,6 +80,7 @@ Rahasia hanya disimpan di **Setelan Proyek → Properti skrip**, tidak pernah di
 | `SPREADSHEET_ID`, `ROOT_FOLDER_ID` | otomatis | Lokasi database & folder Drive |
 | `GITHUB_TOKEN` | **Anda** | Token GitHub *fine-grained*, hanya repo ini, izin **Contents: Read and write** |
 | `GITHUB_REPO` | **Anda** | `username/nama-repo` |
+| `GOOGLE_CLIENT_ID` | **Owner, dari aplikasi** (Pengaturan → Login Google) | OAuth Client ID untuk tombol "Masuk dengan Google" (opsional). Bukan rahasia, tetapi hanya bisa diganti Owner |
 
 Jangan menambah editor proyek Apps Script sembarangan: setiap editor bisa melihat Script Properties.
 
@@ -123,7 +127,7 @@ Semua jalur berkas sudah relatif (`css/…`, `js/…`), jadi aplikasi jalan di d
 | Berkas | Cache |
 | --- | --- |
 | `sw.js`, `index.html`, `js/config.js`, `config/app-config.json` | selalu dicek ulang (tidak ditahan browser) |
-| `js/*.js` & `css/*.css` yang dipanggil dengan `?v=1.3.0` | 1 tahun (versi baru = alamat baru) |
+| `js/*.js` & `css/*.css` yang dipanggil dengan `?v=1.4.0` | 1 tahun (versi baru = alamat baru) |
 | `assets/` (ikon, ilustrasi) | 7 hari · `assets/brand/` (logo & foto halaman masuk hasil sinkron) 5 menit |
 
 `.vercelignore` membuat folder `apps-script/`, `.github/`, dan berkas `*.md` tidak ikut dipublikasikan.
@@ -156,8 +160,8 @@ Saat Admin/Owner menyimpan identitas, tema, halaman masuk, paket, atau form:
 ## 3. Langkah pertama setelah tayang (Owner)
 
 1. Masuk dengan `owner` dan sandi awal dari log → **Akun Saya → Ganti sandi**.
-2. **Harga, Tarif & Aturan**: periksa harga per wilayah & tier kolam, rekening/e-wallet resmi, tarif honor per wilayah, tarif khusus pelatih, bonus target sesi, dan Aturan Bisnis. Setiap simpan menampilkan ringkasan perubahan dan tercatat di Log Audit.
-3. **Pengaturan**: identitas (isi **Email Owner** bila ingin diberi tahu saat kunci absensi dibuka atau sinkron gagal berulang), logo, tema (dengan uji kontras otomatis), **halaman masuk**, **wilayah, kolam & pelatih** (isi **tipe air** tiap kolam), paket (masa berlaku), **kategori kas**, **foto profil**, form pendaftaran.
+2. **Harga, Tarif & Aturan**: periksa harga per kota & tier kolam, rekening/e-wallet resmi, **matriks honor**, honor khusus pelatih/paket, bonus target sesi, dan Aturan Bisnis. Setiap simpan menampilkan ringkasan perubahan dan tercatat di Log Audit.
+3. **Pengaturan**: identitas (isi **Email Owner** bila ingin diberi tahu saat kunci absensi dibuka atau sinkron gagal berulang; nama, alamat, dan logo ini juga menjadi kop invoice/kwitansi), logo, tema (dengan uji kontras otomatis), **halaman masuk**, **klasifikasi**, **kolam & pelatih** (isi **tipe air** tiap kolam), paket (masa berlaku), **kategori kas**, **invoice & kwitansi** (tanda tangan & stempel), **login Google** (opsional), **foto profil**, form pendaftaran.
 4. **Akun Pengguna**: buat akun Admin dan Pelatih (sandi sementara tampil sekali).
 5. **Hak Akses**: sesuaikan izin peran bila perlu.
 
@@ -247,6 +251,48 @@ Klik **Buka WhatsApp** untuk membuka chat orang tua dengan pesan terisi, atau **
 
 **Tampilan.** Logo di sidebar, halaman masuk, dan layar pemuat kini berlatar putih penuh tanpa celah. Sidebar ciut/lebar bergerak serempak 280 ms (lebar, konten, panah, label). Semua tabel lebar, jadwal mingguan, dan deret kartu bisa **diseret dengan mouse**, digeser dengan **tombol panah** di tepi, dan digulir horizontal dengan **roda mouse** pada baris pendek (tabel panjang: tahan **Shift** + roda, agar gulir halaman tidak tersendat).
 
+## 4c. Fitur baru versi 1.4.0
+
+| Fitur | Letak | Siapa |
+| --- | --- | --- |
+| **Master klasifikasi 6 variabel**: kota, kategori program, lokasi layanan, tier kolam, tipe peserta, jumlah pertemuan | **Pengaturan → Klasifikasi** | Ubah: Owner · lihat: Admin |
+| **Buat paket dari kombinasi** (program × lokasi × tipe × pertemuan) | **Pengaturan → Klasifikasi → Buat paket dari kombinasi** | Owner |
+| **Matriks honor** kota × program × lokasi × tipe peserta (tanpa tier) + **honor khusus** per pelatih / per paket | **Harga, Tarif & Aturan → Matriks honor** | Owner |
+| **Honor per sesi usai** otomatis + status *Menunggu verifikasi / Siap dibayar / Lunas* | **Honor Pelatih → Siap dibayar** | Admin & Owner |
+| **Bayar Honor Pelatih (Dari Sesi Usai)** langsung dari Input Pengeluaran | **Arus Kas → Input transaksi → tab kedua**, atau tombol **Bayar honor** | Izin *Bayar honor* + *Input kas* |
+| **Pengaturan pencairan**: per sesi / per periode (mingguan, bulanan), wajib verifikasi Admin, tanggal mulai | **Honor Pelatih → Pengaturan pencairan** | Izin *Atur pencairan honor* |
+| **Invoice tagihan & kwitansi** berkop Swim Academy, QR cek keaslian, link untuk orang tua | Detail pendaftaran → kartu **Dokumen**; portal orang tua → **Invoice & kwitansi** | Admin, Owner, orang tua |
+| **Editor tata letak & isian dokumen** (kop, warna, garis, huruf, A4/A5, 3 tata letak, nomor, isian tampil, TTD & stempel) + **template Google Docs** opsional | **Pengaturan → Invoice & kwitansi** | Izin *Atur dokumen* (bawaan: Owner & Admin) |
+| **Link abadi** pendaftaran baru, perpanjangan umum, dan per siswa (tidak kedaluwarsa, bisa dinonaktifkan) | **Pendaftaran → Link resmi → Link abadi**; profil siswa → **Link abadi** | Admin |
+| **Masuk dengan Google** untuk orang tua & formulir (opsional) | **Pengaturan → Login Google** | Owner |
+| Ikon **koin**, **peluit**, **WhatsApp**, dan **akun** diperbaiki | Seluruh aplikasi | — |
+
+**Master klasifikasi.** Satu sumber nilai untuk paket, harga, dan honor. *Kode* (mis. `bandung_cimahi`, `tier_1`, `home_visit`, `privat`) tetap selamanya agar data lama tetap terhubung; *label* boleh diganti kapan saja. Tier kolam dicatat per kota: Bandung & Cimahi `tier_1` (13 kolam termasuk **Tirta Mulya** dan **Ujung Berung** yang kini terpisah), `tier_2` (Setiabudi Regensi, Pandiga, Sari Ater Kamboti, Saraga ITB), `tier_3` (Sampoerna, Cipaku Swimming), `home_visit`; Jakarta `jakarta_umum` (Arcici Sport Center, Kolam Tirta Mas) dan `home_visit`. Form Paket dan Kolam kini memilih dari master ini, sehingga tidak ada isian bebas yang salah ketik.
+
+**Honor per sesi usai.** Setiap sesi yang dihitung (Hadir/Hangus sesuai Aturan Bisnis) otomatis membuat **satu** item honor — unik per sesi, jadi simpan ganda tidak menggandakan honor. Nominal mengikuti matriks pada tanggal sesi (honor khusus pelatih/paket diutamakan). Status awal **Siap dibayar**, atau **Menunggu verifikasi** bila saklar *Wajib verifikasi Admin* menyala. Bonus target bulanan menjadi item tersendiri setelah bulannya berakhir.
+
+**Membayar honor.** Arus Kas → **Input transaksi** → tab **Bayar Honor Pelatih (Dari Sesi Usai)** → pilih pelatih → centang item (dikelompokkan per minggu/bulan) → isi tanggal & metode (Transfer Bank / E-Wallet / Tunai), bukti opsional → **Simpan pengeluaran**. Kategori **Honor Pelatih**, nominal, dan deskripsi (mis. *Honor 2 Sesi - Budi Santoso: #ABS-… 3 Des Bandung & Cimahi Reguler Kolam Privat (55.000), …*) terisi otomatis dan terkunci. Item langsung **Lunas** dan terhubung ke transaksi; item yang sama tidak bisa dibayar dua kali. Bila salah, Owner membatalkan transaksinya di Arus Kas → item kembali *Siap dibayar*. Koreksi absensi untuk sesi yang honornya sudah dibayar ditolak sampai transaksinya dibatalkan.
+
+**Mode per periode.** Bila dipilih, satu periode (Senin–Minggu atau satu bulan) dibayar sekaligus setelah periodenya selesai. **Tanggal mulai** = sejak kapan honor per sesi dicatat (saat update otomatis diisi tanggal update, supaya honor lama yang sudah ditransfer manual tidak tercatat dua kali). Memundurkan tanggal ini akan mencatat sesi lama yang belum punya item — lakukan hanya bila periode itu belum pernah dibayar.
+
+**Invoice & kwitansi.** Invoice terbit otomatis saat formulir pendaftaran dikirim (orang tua langsung mendapat tombol *Lihat & simpan invoice*); statusnya (*Belum lunas / Sebagian / Lunas*) mengikuti pembayaran terkini. Kwitansi terbit otomatis saat pembayaran ditandai **Valid** (satu per bukti/peserta) dan **dibekukan**; bila validasi dibatalkan, kwitansi berstatus **DIBATALKAN** dan validasi ulang menerbitkan nomor baru. Kwitansi juga bisa dibuat dari transaksi pemasukan Arus Kas. Setiap dokumen punya:
+- nomor menurut format (bawaan `INV/{TAHUN}/{BULAN}/{URUT}` dan `KW/{TAHUN}/{BULAN}/{URUT}`, urut per tahun; token lain: `{TAHUN2}`, `{BULAN_ROMAWI}`);
+- **QR + kode cek** yang membuka `#/cek/KODE` — siapa pun bisa memastikan dokumen asli (nama disamarkan);
+- **link rahasia orang tua** `#/dok/…` (tombol *Salin link orang tua* / *Kirim via WA*) yang bisa dicetak atau disimpan sebagai PDF dari browser.
+
+**Mengatur tampilan dokumen.** **Pengaturan → Invoice & kwitansi**: tab *Kop & TTD* (logo dari Identitas, nama/sub/alamat/kontak — kosong = ikut Identitas, posisi kop, warna, garis, huruf, kertas A4/A5, kota/jabatan/nama penanda tangan, unggah **gambar tanda tangan** & **stempel** PNG, saklar QR, catatan kaki), tab *Invoice* dan *Kwitansi* (judul, format nomor, jatuh tempo, tata letak **Klasik / Modern / Ringkas**, isian yang ditampilkan, catatan). Pratinjau di kanan berubah langsung dengan data contoh.
+
+**Template Google Docs (opsional).** Untuk desain sendiri: buat Google Docs di akun Owner, tulis placeholder seperti `{{NOMOR}}`, `{{KEPADA}}`, `{{TOTAL}}`, `{{TOTAL|terbilang:rupiah}}`, `{{KEPADA|kapital}}`; untuk rincian, buat tabel dan tulis `{{#ITEM}}{{ITEM.NO}}`, `{{ITEM.URAIAN}}`, `{{ITEM.JUMLAH}}` di satu baris (baris digandakan otomatis); gambar `{{LOGO}}`, `{{QR}}`, `{{TTD}}`, `{{STEMPEL}}` ditaruh sendirian di satu paragraf. Tempel URL-nya di tab Invoice/Kwitansi → **Pindai** (daftar placeholder lengkap ada di bawah tombol). Server selalu membuat **salinan** template, mengisinya, mengekspor PDF ke folder Drive `SwimAcademy/Dokumen/`, lalu membuang salinan Docs — template asli tidak pernah diubah. PDF dibuat saat tombol *PDF (template Google Docs)* diklik (±5–10 detik) dan dipakai ulang selama datanya sama.
+
+**Link abadi.** Di **Pendaftaran → Link resmi → Link abadi**:
+- *Pendaftaran baru* — satu link untuk semua calon siswa (bio Instagram, brosur);
+- *Perpanjangan umum* — orang tua memasukkan **Kode Akses + PIN** (atau masuk Google), memilih paket anaknya, lalu formulir terisi otomatis;
+- *Per siswa* — dari profil siswa → **Link abadi**; selalu memakai paket terbaru siswa itu.
+
+Link abadi tidak kedaluwarsa dan bisa dipakai berulang; saklar di kartunya menonaktifkan/mengaktifkan kembali. Link sementara (berbatas waktu / sekali pakai) tetap tersedia.
+
+**Masuk dengan Google (opsional).** Owner membuat OAuth Client ID (lihat langkah di **Pengaturan → Login Google**: Google Cloud Console → *OAuth consent screen* → *Credentials → OAuth client ID* tipe **Web application**, *Authorized JavaScript origins* = alamat situs Anda, mis. `https://swim-academy.vercel.app`), menempelkannya, lalu menyalakan saklar **Portal orang tua** dan/atau **Formulir pendaftaran**. Client ID disimpan di **Script Properties** (`GOOGLE_CLIENT_ID`), dan setiap token Google diverifikasi server ke Google (aplikasi, penerbit, email terverifikasi, masa berlaku). Orang tua bisa masuk bila email Google-nya sama dengan email di formulir, atau setelah menghubungkannya di **Akun Saya → Akun Google**. Kode Akses + PIN tetap berlaku.
+
 ---
 
 ## 5. Pembaruan kode
@@ -305,8 +351,48 @@ Klik **Buka WhatsApp** untuk membuka chat orang tua dengan pesan terisi, atau **
 | `git push` ditolak: *refusing to allow a Personal Access Token to create or update workflow* | v1.3.0 mengubah `.github/workflows/deploy.yml`; token tidak punya izin workflow | Buat token baru dengan centang **workflow** (token classic) atau izin **Workflows: Read and write** (fine-grained), lalu push ulang |
 | Situs Vercel tidak berubah setelah pengaturan disimpan | Variable `DEPLOY_TARGET` belum `vercel`, atau auto-deploy Vercel tidak memproses commit sinkron | Periksa variable, lihat tab **Deployments** di Vercel, atau isi secret `VERCEL_DEPLOY_HOOK` |
 | Unggah foto profil ditolak "dinonaktifkan untuk peran Anda" | Saklar peran itu dimatikan | **Pengaturan → Foto profil**, atau Admin mengunggah dari **Akun Pengguna** |
+| Setelah update 1.4.0 muncul izin baru Google ("Lihat & kelola dokumen Google Docs") | Fitur template Google Docs membutuhkan izin Docs | Izinkan saat menjalankan `setupAppEnvironment`, lalu deploy versi baru |
+| Tombol "Masuk dengan Google" tidak muncul | Saklar belum dinyalakan, Client ID kosong, atau mode Staf yang dipilih | **Pengaturan → Login Google**; tombol hanya tampil di mode **Orang Tua** |
+| Jendela Google menulis *origin_mismatch* / *invalid_client* | Alamat situs belum terdaftar di *Authorized JavaScript origins* | Tambahkan alamat persis (mis. `https://nama.vercel.app`, tanpa garis miring di akhir) di Google Cloud Console |
+| "Akun Google … belum terhubung ke akun orang tua" | Email Google beda dengan email di formulir | Masuk dengan Kode Akses + PIN → **Akun Saya → Akun Google** → hubungkan |
+| Pindai template: "Template tidak bisa dibuka" | Berkas bukan Google Docs, atau bukan milik/terbagi ke akun Owner | Buka berkas → **File → Simpan sebagai Google Dokumen**, bagikan ke akun Owner, pindai ulang |
+| Item honor bernilai Rp0 | Matriks honor kombinasi itu belum diisi pada tanggal sesi | Isi di **Harga, Tarif & Aturan → Matriks honor** (tanggal berlaku ≤ tanggal sesi), lalu **Honor Pelatih → Pengaturan pencairan → Hitung ulang** |
+| Bayar honor ditolak "Periode … belum selesai" | Mode pencairan per periode | Tunggu periode berakhir, atau ubah ke mode **Per sesi** |
+| Koreksi absensi ditolak "Honor sesi ini sudah dibayar" | Item honor sesi itu sudah Lunas | Owner membatalkan transaksi honor di Arus Kas, koreksi absensi, lalu bayar ulang |
+| Admin tidak melihat **Rekap bulanan** di Honor Pelatih | Izin *Melihat rekap honor semua pelatih* bawaannya hanya Owner | Owner menambah izin di **Hak Akses** bila perlu; tab *Siap dibayar* tetap tersedia |
+| Link abadi: "sudah dinonaktifkan Admin" | Saklar kartu link dimatikan | **Pendaftaran → Link resmi** → nyalakan lagi |
 
-## 8. Pembaruan dari versi 1.2.0 ke 1.3.0
+## 8. Pembaruan dari versi 1.3.0 ke 1.4.0
+
+Data lama tidak dihapus. Yang ditambahkan: sheet `Klasifikasi`, `Honor_Pelatih`, `Dokumen`, kolom baru (program/lokasi/tipe di Paket & Tarif_Honor, kode kota, `google_email`, link abadi, metode bayar transaksi), folder Drive `Dokumen` & `Logo/Dokumen`, dan izin baru *Bayar honor*, *Atur pencairan honor*, *Atur dokumen*. Tier kolam lama `1/2/3` diubah otomatis menjadi `tier_1/2/3`, Home Visit menjadi `home_visit`, kolam Jakarta menjadi `jakarta_umum` (harga ikut).
+
+**Backend**
+
+1. Di editor Apps Script, ganti seluruh isi **`Inti.gs`**, **`Kode.gs`**, **`DemoSeed.gs`**, dan **`appsscript.json`** (ada izin baru Google Docs) dengan versi 1.4.0 → **Simpan**.
+2. Jalankan **`setupAppEnvironment`** sekali dan **izinkan** akses Google Docs yang baru diminta. Log menampilkan antara lain `+ sheet Klasifikasi`, `+ sheet Honor_Pelatih`, `+ sheet Dokumen`, `+ migrasi v1.4: … · honor per sesi mulai <tanggal hari ini>`, dan `+ izin baru (nilai bawaan): honor.bayar, honor.atur, dokumen.atur` (Admin otomatis mendapat izin bayar honor, atur pencairan, dan atur dokumen; izin lain tidak berubah — atur di **Hak Akses** bila perlu). Rahasia dan sandi tidak berubah.
+3. **Deploy → Kelola deployment → ✏️ Edit → Versi baru → Deploy**. URL `/exec` tetap sama.
+4. Masuk sebagai **Owner** → **Harga, Tarif & Aturan** → banner *Katalog klien v1.4 belum diterapkan* → **Pratinjau & terapkan**. Katalog menambah kolam **Ujung Berung** (terpisah dari Tirta Mulya), paket Baby Swim & Hydrotherapy Couple/Kelas Jakarta, harga & matriks honor yang belum ada, dan menyesuaikan nama kolam bawaan (mis. *Kytos → Hotel Kytos*) serta honor HV Baby/Hydro (Rp60.000 / Rp200.000) **hanya bila nilainya masih bawaan v1.3**. ID kolam tetap, jadi riwayat absensi tetap terhubung. Siswa lama di "Tirta Mulya Ujung Berung" tetap di **Tirta Mulya**; pindahkan ke **Ujung Berung** lewat profil siswa → *Ubah pelatih/kolam* bila perlu.
+5. Periksa **Pengaturan → Klasifikasi** dan **Matriks honor**. Honor per sesi dicatat **mulai hari update**; honor sesi sebelum tanggal itu tetap dibayar seperti cara lama (input pengeluaran manual).
+
+**Frontend** (ikuti bagian 5). Berkas baru: `js/hal-dokumen.js`, `js/hal-klasifikasi.js`.
+
+```bash
+git pull --rebase origin main
+```
+
+Salin semua berkas baru **kecuali** `js/config.js`, `config/app-config.json`, dan folder `assets/brand/`, lalu:
+
+```bash
+git add .
+git commit -m "Pembaruan v1.4.0"
+git push
+```
+
+`?v=` di `index.html` dan `VERSI` di `sw.js` sudah 1.4.0 — bila tidak menyalin `js/config.js`, ubah sendiri `VERSI: '1.3.0'` menjadi `VERSI: '1.4.0'`. Setelah deploy selesai, tekan **Ctrl+Shift+R** sekali.
+
+Urutan aman: backend dulu, baru frontend. Tampilan 1.4.0 dengan backend 1.3.0 akan menampilkan galat di menu baru (Klasifikasi, Siap dibayar, Invoice & kwitansi) sampai backend diperbarui.
+
+## 8a. Pembaruan dari versi 1.2.0 ke 1.3.0
 
 Data lama tidak dihapus atau diubah. Yang ditambahkan: sheet `Wilayah`, kolom baru (wilayah/tier/tipe air kolam, wilayah pelatih, masa berlaku paket, data kesehatan siswa, rincian pembayaran, foto profil, catatan inval), rekening BNI & DANA, kategori kas baru, jenis paket Baby Swim & Hydrotherapy, folder Drive `FotoProfil`. Paket lama yang belum punya masa berlaku diberi otomatis (4x = 42, 8x = 84, Trial = 30 hari) **sekali saja**; paket aktif yang sudah berjalan tidak berubah tanggalnya.
 
@@ -336,7 +422,7 @@ git push
 
 Urutan aman: backend dulu, baru frontend. Tampilan 1.3.0 dengan backend 1.2.0 akan menampilkan galat pada menu baru (Laporan Rekap, harga per wilayah) sampai backend diperbarui.
 
-## 8a. Pembaruan dari versi 1.1.0 ke 1.2.0
+## 8b. Pembaruan dari versi 1.1.0 ke 1.2.0
 
 Data lama tidak diubah. Yang ditambahkan hanya sheet `Info_Kolam` dan kategori **Pemasukan Lain** (hanya bila belum ada kategori Pemasukan manual).
 
@@ -364,7 +450,7 @@ git push
 
 Urutan aman: backend dulu, baru frontend. Bila terbalik, tampilan baru tetap jalan dengan backend lama; hanya info kolam dan filter perhatian yang belum berfungsi sampai backend diperbarui.
 
-## 8b. Pembaruan dari versi 1.0.0
+## 8c. Pembaruan dari versi 1.0.0
 
 Bila backend versi 1.0.0 sudah terpasang:
 
@@ -382,6 +468,8 @@ Sheet lama (`AntrianNotif`, `BlastWA`, `CRM_*`, `DE_*`) dan folder `Dokumen`/`Te
 - Versi 1.1.0 menghapus modul Dokumen (kwitansi, slip, sertifikat, PIN & QR verifikasi) serta CRM & WhatsApp Fonnte, supaya sesuai PRD v1.1.
 - Versi 1.2.0 menambah kelola kategori kas, pesan WhatsApp cepat (wa.me, dikirim manual oleh Admin), filter perhatian cepat, info kolam harian, simpan instan, dan cache jadwal pelatih. Cache tanpa sinyal hanya untuk **melihat** jadwal Hari Ini; pengiriman absensi tetap butuh koneksi.
 - Versi 1.3.0 menambah wilayah, harga per wilayah & tier kolam, multi-rekening, pembayaran per peserta + link pelunasan (wajib lunas, tanpa DP), atur peserta paket berjalan, masa berlaku per paket, honor per wilayah + bonus target, data kesehatan, jam fleksibel, foto profil, Laporan Rekapitulasi, dan dukungan Vercel. Tetap **tanpa** WhatsApp gateway: semua pesan dikirim manual lewat wa.me.
+- Versi 1.4.0 menambah master klasifikasi 6 variabel, matriks honor per pertemuan usai yang terhubung langsung ke Input Pengeluaran (opsi pencairan per periode & verifikasi), invoice & kwitansi berkop dengan editor tata letak + template Google Docs opsional + QR cek keaslian, link abadi, dan login Google opsional untuk orang tua.
+- Asumsi 1.4.0 (bisa diubah): honor per sesi dicatat sejak tanggal update; bonus target menjadi item tersendiri setelah bulannya berakhir; akun Google dicocokkan dengan email formulir atau dihubungkan dari Akun Saya; Baby Swim & Hydrotherapy Couple/Kelas hanya dijual di Jakarta. Di mode demo, tombol Google & PDF Google Docs berupa simulasi/tidak tersedia — keduanya berjalan penuh di server Apps Script.
 - Asumsi 1.3.0 yang bisa diubah Owner kapan saja: tarif **HV Trial** = tarif Trial wilayahnya (Bandung Rp40.000, Jakarta Rp150.000); honor memakai wilayah lokasi paket/sesi, bukan wilayah domisili pelatih; **tipe air** kolam nyata dikosongkan dan perlu diisi Admin (contoh di mode demo hanya ilustrasi).
 - Gambar referensi dipakai sebagai acuan gaya. Fitur yang hanya ada di gambar dan tidak ada di PRD **tidak** dibangun: PIN di setiap simpan, pencocokan mutasi BCA, saldo multi-rekening, geo-tagging, alamat IP di log, penjadwal otomatis, kapasitas lajur/suhu kolam, dan aturan "batal < 4 jam = Hangus".
 - Belum ada: mode gelap (J4) dan pengecualian izin per akun (A6, P2).

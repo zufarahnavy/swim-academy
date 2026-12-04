@@ -57,17 +57,26 @@
         '<section class="masuk-panel"><div class="masuk-kartu">' +
           '<div class="masuk-salam"><h2>Selamat datang kembali</h2><p class="sub">Masuk untuk melanjutkan ke ' + e(P.nama_app) + '.</p></div>' +
           '<div class="mt16">' + UI2.seg('mode', [{ v: 'staf', label: 'Staf & Pelatih', ikon: 'orang' }, { v: 'ortu', label: 'Orang Tua', ikon: 'renang' }], mode, 'lebar') + '</div>' +
-          '<form class="form mt16" id="f-masuk" autocomplete="on" novalidate>' + formMasuk(mode) + '</form>' +
+          '<form class="form mt16" id="f-masuk" autocomplete="on" novalidate>' + formMasuk(mode) + '</form><div id="g-masuk"></div>' +
           (demo ? '<div class="pemisah">atau coba akun demo</div><div class="demo-akun">' + App.AKUN_DEMO.map(function (a, i) { return '<button type="button" data-a="demo" data-i="' + i + '"><span class="ubin" style="width:34px;height:34px;border-radius:10px">' + ik(a.ikon, 'k') + '</span><span class="tumpuk"><span>' + e(a.label) + '</span><small>' + e(a.sub) + '</small></span></button>'; }).join('') + '</div>' +
             '<p class="kecil redup tengah mt12">Sandi staf demo: <b>demo1234</b> · Orang tua: kode <b>SA-8829</b>, PIN <b>123456</b></p>' : '') +
           (demo ? '<div class="baris tengah mt16 kecil"><a href="#/daftar/DEMO-BARU">' + ik('formulir', 'k') + ' Lihat contoh formulir pendaftaran</a></div>' : '') +
         '</div><p class="masuk-kaki">© ' + new Date().getFullYear() + ' ' + e(P.nama_app) + (P.kontak_admin ? ' · <a target="_blank" rel="noopener" href="' + e(UI2.waLink(P.kontak_admin, 'Halo Admin, saya butuh bantuan masuk ke ' + P.nama_app + '.')) + '">Butuh bantuan?</a>' : '') + '</p></section></div>';
-      ctx.on('seg', '.seg', function (s, ev) { st.mode = ev.detail.v; var f = ctx.el.querySelector('#f-masuk'); f.innerHTML = formMasuk(st.mode); f.classList.remove('pudar'); void f.offsetWidth; f.classList.add('pudar'); pasangPin(f); });
+      ctx.on('seg', '.seg', function (s, ev) { st.mode = ev.detail.v; var f = ctx.el.querySelector('#f-masuk'); f.innerHTML = formMasuk(st.mode); f.classList.remove('pudar'); void f.offsetWidth; f.classList.add('pudar'); pasangPin(f); pasangGoogle(); });
+      function pasangGoogle() {
+        var w = ctx.el.querySelector('#g-masuk'); if (!w) return; w.innerHTML = '';
+        if ((st.mode || mode) !== 'ortu') return;
+        W.konfigGoogle().then(function (g) {
+          if (!g.ortu || ctx.basi() || (st.mode || mode) !== 'ortu') return;
+          w.innerHTML = '<div class="pemisah-atau">atau</div><div class="google-wadah" id="g-tombol"></div><p class="kecil redup tengah mt8">Pakai akun Google yang emailnya sama dengan email di formulir pendaftaran.</p>';
+          W.tombolGoogle(w.querySelector('#g-tombol'), { client_id: g.client_id, teks: 'Masuk dengan Google', saat: function (cred) { API.T('auth.google', { credential: cred }).then(App.setelahMasuk).catch(MR.UI.galat); } });
+        }).catch(function () { });
+      }
       ctx.on('submit', '#f-masuk', function (f, ev) { ev.preventDefault(); kirim(f, ctx.el.querySelector('#f-masuk [type=submit]')); });
       ctx.on('click', '[data-mata]', function (b) { var i = b.parentNode.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; b.innerHTML = ik(i.type === 'password' ? 'mata' : 'mataTutup'); });
       ctx.aksi({ demo: function (b) { App.masukDemo(App.AKUN_DEMO[b.dataset.i], b); } });
       ctx.nanti(function () {
-        UI2.hidupkan(ctx.el); pasangPin(ctx.el.querySelector('#f-masuk'));
+        UI2.hidupkan(ctx.el); pasangPin(ctx.el.querySelector('#f-masuk')); pasangGoogle();
         W.jalankanSlide(ctx.el.querySelector('.masuk-hero'), function () { return !ctx.basi(); });
         /* mode live: cek pengaturan terbaru dari backend di latar (bila sinkron GitHub belum selesai) */
         if (API.mode === 'live') API.panggil('pub.config', {}, { diam: true }).then(function (p) {
@@ -100,16 +109,27 @@
     });
   }
   W.pasangPin = pasangPin;
+  /* Konfigurasi login Google (publik: saklar + Client ID), disimpan 5 menit */
+  W.konfigGoogle = function () {
+    var c = App.googleKonfig; if (c && Date.now() - c.t < 300000) return Promise.resolve(c.d);
+    return API.panggil('pub.google', {}, { diam: true }).then(function (d) { App.googleKonfig = { t: Date.now(), d: d }; return d; });
+  };
+  /* Ambil email dari ID token Google (hanya untuk tampilan; server tetap memverifikasi) */
+  W.emailDariKredensial = function (cred) {
+    if (/^demo:/.test(cred)) return { email: cred.slice(5), nama: '' };
+    try { var b = cred.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '='; var o = JSON.parse(decodeURIComponent(escape(atob(b)))); return { email: o.email || '', nama: o.name || '' }; } catch (er) { return { email: '', nama: '' }; }
+  };
 
   /* ---------------- Formulir pendaftaran (v1.3: wilayah, tier kolam, tipe air, bayar per peserta) ---------------- */
   var KELOMPOK_PAKET = ['wilayah', 'paket', 'kolam', 'jam'], DILEWATI = { bukti: 1 }, KESEHATAN = ['riwayat_penyakit', 'takut_air', 'alergi_dingin', 'pernah_les'];
   R.daftar('daftar', {
     judul: 'Formulir Pendaftaran', publik: true,
     render: function (ctx) {
-      var token = ctx.arg[0] || '';
-      return API.panggil('pub.formDaftar', { token: token }).then(function (d) {
+      var token = ctx.arg[0] || '', sesi = ctx.st.perpanjang && ctx.st.perpanjang.token === token ? ctx.st.perpanjang : null;
+      return API.panggil('pub.formDaftar', sesi ? { token: token, tiket: sesi.tiket, enr_id: sesi.enr_id } : { token: token }).then(function (d) {
         if (ctx.basi()) return;
-        var st = { paket: null, tambahan: [], katManual: false, bayar: { mode: 'semua', rekening_id: '', bukti: null, rincian: [] } };
+        if (d.perlu_identitas) { gerbangPerpanjangan(ctx, token, d); return; }
+        var st = { paket: null, tambahan: [], katManual: false, bayar: { mode: 'semua', rekening_id: '', bukti: null, rincian: [] }, google: null };
         var skema = d.form.skema, P = d.identitas, perpanjang = d.tipe === 'perpanjangan', pre = d.prefill || {};
         var wilayah = d.wilayah || [], satuWilayah = wilayah.length <= 1, rek = (d.rekening.list && d.rekening.list.length) ? d.rekening.list : (d.rekening.no_rekening ? [{ id: '', nama: d.rekening.bank, nomor: d.rekening.no_rekening, atas_nama: d.rekening.atas_nama, jenis: 'Bank' }] : []);
         if (satuWilayah && wilayah[0] && !pre.wilayah) pre.wilayah = wilayah[0].wilayah_id;
@@ -126,7 +146,8 @@
         ctx.el.innerHTML = '<div class="publik-atas"><span class="sb-logo" style="width:36px;height:36px">' + (P.logo ? '<img src="' + e(P.logo) + '" alt="">' : '<img src="assets/logo.svg" alt="">') + '</span><div class="tumpuk tumbuh"><b style="font:700 15px var(--f-judul)">' + e(P.nama_app) + '</b><small class="redup satu-baris">' + e(P.tagline || '') + '</small></div>' +
           (P.kontak_admin ? '<a class="btn kecil wa" target="_blank" rel="noopener" href="' + UI2.waLink(P.kontak_admin, 'Halo Admin ' + P.nama_app + ', saya ingin bertanya tentang pendaftaran.') + '">' + ik('wa') + '<span class="sembunyi-hp">Tanya Admin</span></a>' : '') + '</div>' +
           '<div class="publik-isi">' +
-          '<div class="banner masuk" style="margin-bottom:20px">' + bannerOmbak() + '<span class="label-atas">' + ik(perpanjang ? 'segar' : 'formulir', 'k') + (perpanjang ? 'Perpanjangan paket' : 'Pendaftaran siswa baru') + '</span><h1>' + (perpanjang ? 'Perpanjang paket latihan ' + e(pre.nama || '') : 'Formulir pendaftaran latihan renang') + '</h1><p>Isi data dengan benar. Paket aktif setelah pembayaran lunas diverifikasi Admin; kode akses portal orang tua dikirim lewat WhatsApp. Link berlaku sampai ' + e(F.waktu(d.kedaluwarsa)) + ' WIB.</p></div>' +
+          '<div class="banner masuk" style="margin-bottom:20px">' + bannerOmbak() + '<span class="label-atas">' + ik(perpanjang ? 'segar' : 'formulir', 'k') + (perpanjang ? 'Perpanjangan paket' : 'Pendaftaran siswa baru') + '</span><h1>' + (perpanjang ? 'Perpanjang paket latihan ' + e(pre.nama || '') : 'Formulir pendaftaran latihan renang') + '</h1><p>Isi data dengan benar. Paket aktif setelah pembayaran lunas diverifikasi Admin; kode akses portal orang tua dikirim lewat WhatsApp. ' + (d.abadi ? 'Link resmi ini tetap berlaku.' : 'Link berlaku sampai ' + e(F.waktu(d.kedaluwarsa)) + ' WIB.') + (sesi ? ' <a href="#" data-a="gantiPaket" style="color:inherit;text-decoration:underline">Ganti paket</a>' : '') + '</p></div>' +
+          (d.google && d.google.form && !perpanjang ? '<div class="kartu pad masuk baris bungkus" style="gap:12px;margin-bottom:16px"><span class="ubin biru">' + ik('google') + '</span><div class="tumpuk tumbuh" style="min-width:200px"><b class="kecil">Isi lebih cepat dengan akun Google</b><span class="kecil redup" id="g-status">Email Google Anda dipakai untuk masuk portal orang tua nanti.</span></div><div id="g-form" style="min-width:220px"></div></div>' : '') +
           '<form id="f-daftar" novalidate><div class="publik-grid"><div class="tumpuk" style="gap:16px">' +
             kartuSeksi(no(), 'Data peserta', 'Data utama siswa dan orang tua/wali.', '<div class="form">' + grupData.map(function (f) { return fieldPublik(f, pre, d); }).join('') + '</div>', 'masuk') +
             (grupSehat.length ? kartuSeksi(no(), 'Kesehatan & pengalaman', 'Membantu pelatih menyiapkan latihan yang aman.', '<div class="form">' + grupSehat.map(function (f) { return fieldPublik(f, pre, d); }).join('') + '</div>', 'masuk-2') : '') +
@@ -267,10 +288,19 @@
           var bayar = by.mode === 'semua' ? { mode: 'semua', rekening_id: by.rekening_id, bukti: berkas(by.bukti) } : { mode: 'per_peserta', rincian: ps.map(function (nm, i) { var rc = by.rincian[i] || {}; return rc.bayar ? { rekening_id: rc.rekening_id, bukti: berkas(rc.bukti) } : {}; }) };
           var p = MR.UI.proses('Mengirim pendaftaran', ['Memeriksa isian', 'Mengunggah bukti transfer', 'Menyimpan ke sistem']);
           setTimeout(function () { p.langkah(1); }, 250); setTimeout(function () { p.langkah(2); }, 600);
-          MR.UI.kerja(tombol, function () { return API.panggil('pub.kirimDaftar', { token: token, data: data, peserta_tambahan: st.tambahan.filter(function (t) { return t.nama; }), bayar: bayar, setuju: setuju }); }, { form: form })
-            .then(function (r) { p.selesai(); setTimeout(function () { sukses(ctx, r, P, data, st.paket); }, 300); }, function () { p.gagal(); });
+          MR.UI.kerja(tombol, function () { return API.panggil('pub.kirimDaftar', { token: token, data: data, peserta_tambahan: st.tambahan.filter(function (t) { return t.nama; }), bayar: bayar, setuju: setuju, tiket: sesi ? sesi.tiket : '', enr_id: sesi ? sesi.enr_id : '', google_credential: st.google || '' }); }, { form: form })
+            .then(function (r) { p.selesai(); ctx.st.perpanjang = null; setTimeout(function () { sukses(ctx, r, P, data, st.paket); }, 300); }, function () { p.gagal(); });
         });
         gambarPaket(); isiKolam();
+        ctx.aksi({ gantiPaket: function (a, ev) { if (ev) ev.preventDefault(); ctx.st.perpanjang = null; R.tampilkan({ diam: true }); } });
+        var gw = ctx.el.querySelector('#g-form');
+        if (gw) W.tombolGoogle(gw, { client_id: d.google.client_id, teks: 'Isi dengan Google', teks_gsi: 'continue_with', saat: function (cred) {
+          var info = W.emailDariKredensial(cred), f = ctx.el.querySelector('#f-daftar'); st.google = cred;
+          if (f.email && info.email) { f.email.value = info.email; f.email.dispatchEvent(new Event('input', { bubbles: true })); }
+          if (f.nama_ortu && info.nama && !f.nama_ortu.value) f.nama_ortu.value = info.nama;
+          ctx.el.querySelector('#g-status').innerHTML = ik('cekBulat', 'k') + ' Terhubung: <b>' + e(info.email) + '</b>';
+          gw.innerHTML = '';
+        } });
         ctx.nanti(function () { hitung(); });
       }, function (er) {
         if (er.code !== 'LINK') throw er;
@@ -278,6 +308,31 @@
       });
     }
   });
+  /* Link perpanjangan umum (abadi): orang tua membuktikan identitas dulu (Kode Akses + PIN atau Google) */
+  function gerbangPerpanjangan(ctx, token, d) {
+    var P = d.identitas;
+    ctx.el.innerHTML = '<div class="publik-atas"><span class="sb-logo" style="width:36px;height:36px"><img src="' + e(P.logo || 'assets/logo.svg') + '" alt=""></span><div class="tumpuk tumbuh"><b style="font:700 15px var(--f-judul)">' + e(P.nama_app) + '</b><small class="redup">Perpanjangan paket</small></div></div>' +
+      '<div class="publik-isi" style="max-width:560px"><div class="banner masuk" style="margin-bottom:20px">' + bannerOmbak() + '<span class="label-atas">' + ik('segar', 'k') + 'Perpanjangan paket</span><h1>Perpanjang paket latihan</h1><p>Masukkan kode akses anak & PIN portal orang tua, lalu pilih paket yang ingin diperpanjang.</p></div>' +
+      '<form class="kartu pad masuk-2" id="f-identitas" novalidate><div class="form">' + UI2.fld({ k: 'kode', label: 'Kode akses anak', ph: 'Contoh: SA-8829', ikon: 'kunci', wajib: true, attr: ' autocapitalize="characters"' }) +
+      '<div class="fld" data-k="pin"><label>PIN 6 angka <span class="wajib">*</span></label><div class="pin-kotak">' + [0, 1, 2, 3, 4, 5].map(function (i) { return '<input inputmode="numeric" maxlength="1" aria-label="Digit PIN ' + (i + 1) + '" autocomplete="off">'; }).join('') + '</div><span class="galat"></span></div>' +
+      '<button type="submit" class="btn primer besar lebar">' + ik('panah') + 'Lanjut</button></div><div id="g-perpanjang"></div></form><div id="pilih-enr" class="mt16"></div>' +
+      '<p class="kecil redup tengah mt12">Lupa kode atau PIN? ' + (P.kontak_admin ? '<a target="_blank" rel="noopener" href="' + UI2.waLink(P.kontak_admin, 'Halo Admin ' + P.nama_app + ', saya ingin memperpanjang paket tetapi lupa kode akses/PIN.') + '">Hubungi Admin</a>' : 'Hubungi Admin') + '</p></div>';
+    var f = ctx.el.querySelector('#f-identitas'); W.pasangPin(f);
+    function pilih(r) {
+      var w = ctx.el.querySelector('#pilih-enr');
+      w.innerHTML = '<div class="kartu pad masuk"><b>Halo ' + e(r.nama_ortu || '') + ', pilih paket yang diperpanjang</b><div class="daftar-ikon mt12">' + r.pilihan.map(function (x) { return '<button type="button" class="item-ikon dok-item" data-enr="' + e(x.enr_id) + '"><span class="ubin">' + ik('renang') + '</span><span class="tumpuk tumbuh" style="text-align:left"><b class="kecil">' + e(x.peserta) + '</b><span class="kecil redup">' + e(x.paket) + ' · ' + e(x.status) + (x.sisa != null ? ' · sisa ' + x.sisa + ' sesi' : '') + '</span></span>' + ik('kanan', 'k') + '</button>'; }).join('') + '</div></div>';
+      w.addEventListener('click', function (ev) { var b = ev.target.closest('[data-enr]'); if (!b) return; ctx.st.perpanjang = { tiket: r.tiket, enr_id: b.dataset.enr, token: token }; R.tampilkan({ diam: true }); });
+      w.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault(); var v = UI2.baca(f); v.pin = MR.qsa('.pin-kotak input', f).map(function (x) { return x.value; }).join('');
+      MR.UI.kerja(f.querySelector('[type=submit]'), function () { return API.panggil('pub.perpanjanganCek', { token: token, kode: v.kode, pin: v.pin }); }, { form: f }).then(pilih).catch(function () { });
+    });
+    if (d.google && d.google.ortu) {
+      var gw = ctx.el.querySelector('#g-perpanjang'); gw.innerHTML = '<div class="pemisah-atau">atau</div><div class="google-wadah" id="g-tombol"></div>';
+      W.tombolGoogle(gw.querySelector('#g-tombol'), { client_id: d.google.client_id, teks: 'Lanjut dengan Google', saat: function (cred) { API.panggil('pub.perpanjanganCek', { token: token, credential: cred }).then(pilih).catch(MR.UI.galat); } });
+    }
+  }
   function linkMati(pesan) { return '<div class="publik-isi" style="max-width:560px;padding-top:12vh"><div class="kartu pad tengah masuk"><div class="verif-cap tidak">' + ik('tautan') + '</div><h2 class="mt16">Link tidak berlaku</h2><p class="redup mt8">' + e(pesan) + '</p><a class="btn primer mt16" href="#/masuk">Kembali ke halaman masuk</a></div></div>'; }
 
   /* ---------------- Pelunasan (link dari Admin untuk peserta yang belum membayar) ---------------- */
@@ -340,6 +395,7 @@
     ctx.el.querySelector('.publik-isi').innerHTML = '<div class="kartu pad tengah masuk" style="max-width:560px;margin:8vh auto 0">' +
       '<div class="verif-cap sah">' + ik('cekBulat') + '</div><h2 class="mt16">Pendaftaran terkirim!</h2><p class="redup mt8">' + e(r.pesan) + '</p>' + (r.total ? '<p class="mt8">Total tagihan <b class="angka">' + F.rp(r.total) + '</b>' + (r.belum_bayar ? ' · <span class="teks-warn">' + r.belum_bayar + ' peserta menyusul</span>' : '') + '</p>' : '') +
       '<div class="kotak-kode mt16"><span class="kecil redup" style="font:500 12px var(--f-isi);letter-spacing:0">Nomor pendaftaran</span>' + e(r.id) + '</div>' +
+      (r.invoice ? '<a class="btn primer lebar mt16" href="#/dok/' + e(r.invoice.kunci) + '">' + ik('dokumen') + 'Lihat & simpan invoice ' + e(r.invoice.nomor) + '</a><p class="kecil redup mt8">Simpan link invoice ini — status pembayarannya ikut diperbarui setelah dicek Admin.</p>' : '') +
       (P.kontak_admin ? '<a class="btn wa besar lebar mt16" target="_blank" rel="noopener" href="' + UI2.waLink(P.kontak_admin, 'Halo Admin ' + P.nama_app + ', saya sudah mengirim pendaftaran ' + r.id + ' atas nama ' + (data.nama || '') + (paket ? ' (paket ' + paket.nama + ')' : '') + '. Mohon diverifikasi, terima kasih.') + '">' + ik('wa') + 'Konfirmasi ke Admin via WhatsApp</a>' : '') +
       '<a class="btn lebar mt8" href="#/masuk">Ke halaman masuk</a></div>';
     W.scrollTo(0, 0);

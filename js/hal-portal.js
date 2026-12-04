@@ -103,7 +103,8 @@
         ctx.el.innerHTML = '<div class="banner masuk">' + W.bannerOmbak() + '<span class="label-atas">' + ik('renang', 'k') + 'Portal Orang Tua</span><h1>Halo, ' + e(d.nama.split(' ')[0]) + '!</h1><p>' + (d.anak.length > 1 ? d.anak.length + ' anak terhubung ke akun ini. ' : '') + 'Sisa sesi, jadwal, dan kehadiran diperbarui otomatis setiap pelatih mengisi absensi.</p>' +
           (d.kontak_admin ? '<div class="banner-aksi"><a class="btn putih" target="_blank" rel="noopener" href="' + waAdmin(d, 'Halo Admin ' + d.nama_app + ', saya orang tua dari ' + d.anak.map(function (a) { return a.nama; }).join(' & ') + '.') + '">' + ik('wa') + 'Hubungi Admin</a></div>' : '') + '</div>' +
           W.bannerInfoKolam(d.info_kolam || []) +
-          (d.anak.length > 1 ? '<div class="mt16">' + UI2.seg('anak', d.anak.map(function (a) { return { v: a.siswa_id, label: a.nama.split(' ')[0] }; }), st.anak) + '</div>' : '') + '<div id="anak-isi" class="mt16"></div>';
+          (d.anak.length > 1 ? '<div class="mt16">' + UI2.seg('anak', d.anak.map(function (a) { return { v: a.siswa_id, label: a.nama.split(' ')[0] }; }), st.anak) + '</div>' : '') + '<div id="anak-isi" class="mt16"></div>' +
+          '<section class="kartu mt16 masuk-3"><div class="kartu-kepala"><span class="ubin hijau">' + ik('kwitansi') + '</span><div class="tumpuk tumbuh"><h2>Invoice & kwitansi</h2><p>Tagihan dan bukti pembayaran resmi — bisa dicetak atau disimpan sebagai PDF</p></div></div><div class="kartu-isi" id="dok-ortu">' + UI2.muatSebaris('Memuat dokumen…') + '</div></section>';
         function gambar() {
           var a = d.anak.filter(function (x) { return x.siswa_id === st.anak; })[0], w = ctx.el.querySelector('#anak-isi');
           if (!a) { w.innerHTML = '<div class="kartu pad">' + MR.UI.kosong('Belum ada data anak') + '</div>'; return; }
@@ -120,7 +121,11 @@
           UI2.hidupkan(w);
         }
         ctx.on('seg', '.seg', function (s, ev) { st.anak = ev.detail.v; gambar(); });
-        ctx.nanti(function () { gambar(); UI2.hidupkan(ctx.el); });
+        ctx.aksi({ dok: function (t) { W.bukaDokumen({ dok_id: t.dataset.id }, t); } });
+        ctx.nanti(function () {
+          gambar(); UI2.hidupkan(ctx.el);
+          API.Q('dokumen.daftar', {}).then(function (h) { var w = ctx.el.querySelector('#dok-ortu'); if (w && !ctx.basi()) w.innerHTML = W.daftarDokumen(h.rows, 'Belum ada dokumen. Invoice terbit saat formulir dikirim; kwitansi setelah pembayaran divalidasi Admin.'); }).catch(function () { var w = ctx.el.querySelector('#dok-ortu'); if (w) w.innerHTML = '<p class="kecil redup">Dokumen belum bisa dimuat.</p>'; });
+        });
       });
     }
   });

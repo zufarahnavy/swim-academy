@@ -158,9 +158,12 @@
   W.urlPortal = function () { return location.href.split('#')[0].split('?')[0]; };
   W.tampilLink = function (r) {
     var url = W.urlDaftar(r.token), u = r.untuk;
-    var teks = u ? 'Halo ' + (u.nama_ortu || 'Bapak/Ibu') + ', paket *' + u.paket + '* ' + u.nama + ' sudah terpakai ' + u.terpakai + '/' + u.total + ' sesi. Silakan perpanjang melalui link resmi ' + r.nama_app + ' berikut (berlaku sampai ' + F.waktu(r.kedaluwarsa) + '):\n' + url
-      : 'Halo, berikut link pendaftaran resmi ' + r.nama_app + ' (berlaku sampai ' + F.waktu(r.kedaluwarsa) + '):\n' + url;
-    var m = MR.UI.modal({ judul: r.tipe === 'perpanjangan' ? 'Link perpanjangan siap' : 'Link pendaftaran siap', sub: r.sekali_pakai === 'Y' ? 'Sekali pakai · berlaku sampai ' + e(F.waktu(r.kedaluwarsa)) + ' WIB' : 'Bisa dipakai berkali-kali sampai ' + e(F.waktu(r.kedaluwarsa)) + ' WIB', isi:
+    var berlaku = r.abadi ? '' : ' (berlaku sampai ' + F.waktu(r.kedaluwarsa) + ')';
+    var teks = r.umum ? 'Halo Bapak/Ibu, perpanjangan paket ' + r.nama_app + ' kini bisa lewat satu link tetap. Masukkan Kode Akses + PIN portal (atau masuk dengan Google), pilih paket, lalu lanjutkan:\n' + url
+      : u && u.paket ? 'Halo ' + (u.nama_ortu || 'Bapak/Ibu') + ', paket *' + u.paket + '* ' + u.nama + ' sudah terpakai ' + u.terpakai + '/' + u.total + ' sesi. Silakan perpanjang melalui link resmi ' + r.nama_app + ' berikut' + berlaku + ':\n' + url
+      : u ? 'Halo ' + (u.nama_ortu || 'Bapak/Ibu') + ', berikut link perpanjangan tetap untuk ' + u.nama + ' di ' + r.nama_app + '. Simpan link ini — bisa dipakai setiap kali paket ingin diperpanjang:\n' + url
+      : 'Halo, berikut link pendaftaran resmi ' + r.nama_app + berlaku + ':\n' + url;
+    var m = MR.UI.modal({ judul: (r.abadi ? 'Link abadi ' : 'Link ') + (r.tipe === 'perpanjangan' ? 'perpanjangan' : 'pendaftaran') + ' siap', sub: r.abadi ? 'Tidak kedaluwarsa & bisa dipakai berulang — nonaktifkan kapan saja di tab Link resmi.' : r.sekali_pakai === 'Y' ? 'Sekali pakai · berlaku sampai ' + e(F.waktu(r.kedaluwarsa)) + ' WIB' : 'Bisa dipakai berkali-kali sampai ' + e(F.waktu(r.kedaluwarsa)) + ' WIB', isi:
       '<div class="kotak-kode" style="font-size:13px;letter-spacing:0">' + e(url) + '<button type="button" class="btn kecil lembut" data-x="salin">' + ik('salin', 'k') + 'Salin</button></div>' +
       '<div class="fld mt16"><label>Pesan WhatsApp</label><textarea class="inp" rows="5" data-x="teks">' + e(teks) + '</textarea><span class="bantu">Dikirim manual lewat WhatsApp Anda (wa.me). Pesan bisa diubah sebelum dikirim.</span></div>',
       kaki: '<a class="btn" href="' + e(url) + '" target="_blank" rel="noopener">' + ik('mata', 'k') + 'Buka formulir</a><button type="button" class="btn wa" data-x="wa">' + ik('wa', 'k') + 'Kirim via WhatsApp</button>' });

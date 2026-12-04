@@ -21,10 +21,10 @@
     { id: 'absensi', label: 'Absensi', ikon: 'absen', peran: OA, izin: ['absensi.riwayat', 'absensi.input'] },
     { id: 'materi', label: 'Materi Latihan', ikon: 'buku', peran: OA, izin: ['materi.lihat'] },
     { grup: 'Keuangan', id: 'kas', label: 'Arus Kas', ikon: 'dompet', peran: OA, izin: ['kas.lihat'] },
-    { id: 'honor', label: 'Honor Pelatih', ikon: 'koin', peran: OA, izin: ['honor.rekap_lihat'] },
+    { id: 'honor', label: 'Honor Pelatih', ikon: 'koin', peran: OA, izin: ['honor.rekap_lihat', 'honor.bayar', 'honor.atur'] },
     { id: 'laporan', label: 'Laporan Rekap', ikon: 'cetak', peran: OA, izin: ['laporan.lihat'] },
     { id: 'tutup-bulan', label: 'Tutup Bulan', ikon: 'gembok', peran: OA, izin: ['tutup_bulan'] },
-    { grup: 'Pengaturan', id: 'pengaturan', label: 'Pengaturan', ikon: 'slider', peran: OA, izin: ['pengaturan.tampilan', 'pengaturan.master', 'pengaturan.form', 'pengaturan.sinkron', 'absensi.atur_batas'] },
+    { grup: 'Pengaturan', id: 'pengaturan', label: 'Pengaturan', ikon: 'slider', peran: OA, izin: ['pengaturan.tampilan', 'pengaturan.master', 'pengaturan.form', 'pengaturan.sinkron', 'absensi.atur_batas', 'dokumen.atur'] },
     { id: 'harga', label: 'Harga, Tarif & Aturan', ikon: 'tag', peran: OA },
     { id: 'hak-akses', label: 'Hak Akses', ikon: 'tameng', peran: ['owner'] },
     { id: 'akun', label: 'Akun Pengguna', ikon: 'akun', peran: OA, izin: ['akun.kelola'] },
@@ -40,7 +40,7 @@
   var BAWAH = { owner: ['beranda', 'pendaftaran', 'siswa', 'absensi'], admin: ['beranda', 'pendaftaran', 'siswa', 'absensi'], pelatih: ['hari-ini', 'jadwal-saya', 'materi', 'rekap-saya'], ortu: ['anak', 'jadwal-anak', 'riwayat'] };
   var LABEL_BAWAH = { beranda: 'Beranda', pendaftaran: 'Daftar', siswa: 'Siswa', absensi: 'Absensi', 'hari-ini': 'Hari Ini', 'jadwal-saya': 'Jadwal', materi: 'Materi', 'rekap-saya': 'Rekap', anak: 'Anak', 'jadwal-anak': 'Jadwal', riwayat: 'Riwayat' };
   var BERANDA = { owner: 'beranda', admin: 'beranda', pelatih: 'hari-ini', ortu: 'anak' };
-  var PUBLIK = { masuk: 1, daftar: 1, lunas: 1 };
+  var PUBLIK = { masuk: 1, daftar: 1, lunas: 1, dok: 1, cek: 1 };
   App.MENU = MENU;
 
   function bolehMenu(m) {
@@ -192,6 +192,7 @@
       '<div class="daftar-ikon mt16">' +
       (Sesi.fotoBoleh !== false ? '<button type="button" class="item-ikon item-klik" data-x="foto" style="border:0;width:100%;text-align:left"><span class="ubin hijau">' + ik('gambar') + '</span><div class="tumbuh"><b>Foto profil</b><div class="kecil redup">' + (me.foto_url ? 'Ganti atau hapus foto' : 'Opsional · tampil di bilah atas & menu akun') + '</div></div>' + ik('kanan') + '</button>' : '') +
       (me.peran !== 'ortu' ? '<button type="button" class="item-ikon item-klik" data-x="sandi" style="border:0;width:100%;text-align:left"><span class="ubin">' + ik('kunci') + '</span><div class="tumbuh"><b>Ganti sandi</b><div class="kecil redup">Minimal 8 karakter berisi huruf dan angka</div></div>' + ik('kanan') + '</button>' : '<div class="item-ikon"><span class="ubin">' + ik('kunci') + '</span><div class="tumbuh"><b>PIN portal</b><div class="kecil redup">PIN diatur oleh Admin. Hubungi Admin bila lupa PIN.</div></div></div>') +
+      (me.peran === 'ortu' ? '<button type="button" class="item-ikon item-klik" data-x="google" style="border:0;width:100%;text-align:left" hidden id="ak-google"><span class="ubin biru">' + ik('google') + '</span><div class="tumbuh"><b>Akun Google</b><div class="kecil redup" id="ak-google-ket">' + (me.google_email ? 'Terhubung: ' + e(me.google_email) : 'Hubungkan agar bisa masuk tanpa PIN') + '</div></div>' + ik('kanan') + '</button>' : '') +
       (API.mode === 'demo' ? '<button type="button" class="item-ikon item-klik" data-x="peran" style="border:0;width:100%;text-align:left"><span class="ubin ungu">' + ik('orang2') + '</span><div class="tumbuh"><b>Ganti peran demo</b><div class="kecil redup">Owner, Admin, Pelatih, atau Orang Tua</div></div>' + ik('kanan') + '</button>' : '') +
       '<button type="button" class="item-ikon item-klik" data-x="keluar" style="border:0;width:100%;text-align:left"><span class="ubin merah">' + ik('keluar') + '</span><div class="tumbuh"><b>Keluar</b><div class="kecil redup">Akhiri sesi di perangkat ini</div></div></button></div>', kaki: false });
     m.on('click', '[data-x]', function (t) {
@@ -200,8 +201,25 @@
       if (x === 'sandi') gantiSandi();
       if (x === 'foto') App.fotoProfil({ user_id: me.user_id, nama: me.nama, foto_url: me.foto_url }, true);
       if (x === 'peran') App.gantiPeranDemo();
+      if (x === 'google') akunGoogle();
     });
+    if (me.peran === 'ortu') W.konfigGoogle().then(function (g) { var b = m.el.querySelector('#ak-google'); if (b && (g.ortu || me.google_email)) b.hidden = false; }).catch(function () { });
   };
+  /* Orang tua: hubungkan / putuskan akun Google (opsional) */
+  function akunGoogle() {
+    var me = Sesi.me;
+    W.konfigGoogle().then(function (g) {
+      var m = MR.UI.modal({ judul: 'Akun Google', sub: 'Masuk portal orang tua tanpa mengetik kode & PIN.', sempit: true, isi:
+        (me.google_email ? '<div class="item-ikon"><span class="ubin biru">' + ik('google') + '</span><div class="tumbuh"><b class="kecil">Terhubung</b><div class="kecil redup">' + e(me.google_email) + '</div></div></div><p class="kecil redup mt12">Kode akses + PIN tetap bisa dipakai.</p>'
+          : (g.ortu ? '<p class="kecil redup">Pilih akun Google Anda. Setelah terhubung, cukup tekan "Masuk dengan Google" di halaman masuk.</p><div class="google-wadah mt12" id="g-hubung"></div>' : '<p class="kecil redup">Login Google belum diaktifkan Owner.</p>')),
+        kaki: (me.google_email ? '<button type="button" class="btn bahaya" data-putus>Putuskan</button><span class="tumbuh"></span>' : '') + '<button type="button" class="btn" data-tutup>Tutup</button>' });
+      function simpan(r) { Sesi.me.google_email = r.google_email; Sesi.simpan && Sesi.simpan({ me: Sesi.me }); }
+      var w = m.el.querySelector('#g-hubung');
+      if (w) W.tombolGoogle(w, { client_id: g.client_id, teks: 'Hubungkan akun Google', teks_gsi: 'continue_with', saat: function (cred) { API.T('akun.google', { credential: cred }).then(function (r) { simpan(r); m.tutup(); MR.UI.toast('Akun Google ' + r.google_email + ' terhubung.', 'ok'); }).catch(MR.UI.galat); } });
+      var pt = m.el.querySelector('[data-putus]');
+      if (pt) pt.onclick = function () { MR.UI.kerja(pt, function () { return API.T('akun.google', { hapus: true }); }).then(function (r) { simpan(r); m.tutup(); MR.UI.toast('Akun Google diputus.', 'ok'); }).catch(function () { }); };
+    }).catch(MR.UI.galat);
+  }
   /* Foto profil: unggah (pratinjau bulat langsung), hapus. Dipakai Akun Saya & Akun Pengguna. */
   App.fotoProfil = function (u, diriSendiri, selesai) {
     var foto = null, sekarang = u.foto_url || '';

@@ -8,6 +8,9 @@
 
   /* ---------- Ikon (sprite SVG, garis 2px) ---------- */
   var IKON = {
+    abadi: '<path d="M12 12c-2-2.7-4-4-6-4a4 4 0 0 0 0 8c2 0 4-1.3 6-4zm0 0c2 2.7 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.3-6 4z"/>',
+    tataletak: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>', google: '<path d="M20.8 12.2a8.8 8.8 0 1 1-2.6-6.3"/><path d="M20.8 12.2H12.5"/>',
+    kwitansi: '<path d="M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3"/>', perisai: '<path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
     grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     grafik: '<path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/>', naik: '<path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/>', turun: '<path d="m3 7 6 6 4-4 8 8"/><path d="M14 17h7v-7"/>',
     tambahOrang: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M19 8v6M16 11h6"/>', orang2: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>',
@@ -16,7 +19,7 @@
     dompet: '<path d="M20 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15v13a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V5"/><circle cx="16.5" cy="14" r="1.5"/>', struk: '<path d="M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
     gembok: '<rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', buka: '<rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
     tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', tameng: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
-    slider: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>', akun: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 11-5.7"/><circle cx="18" cy="17" r="2.5"/><path d="M18 13v1.5M18 19.5V21M14.5 17H16M20 17h1.5"/>',
+    slider: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>', akun: '<circle cx="10" cy="8" r="4"/><path d="M2.5 21a7.5 7.5 0 0 1 10.6-6.8"/><circle cx="18" cy="17.5" r="2.4"/><path d="M18 13.4v1.7M18 19.9v1.7M22.1 17.5h-1.7M15.6 17.5h-1.7M20.9 14.6l-1.2 1.2M16.3 19.2l-1.2 1.2M20.9 20.4l-1.2-1.2M16.3 15.8l-1.2-1.2"/>',
     riwayat: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', lonceng: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
     cari: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>', menu: '<path d="M3 6h18M3 12h18M3 18h18"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
     kanan: '<path d="m9 18 6-6-6-6"/>', kiri: '<path d="m15 18-6-6 6-6"/>', bawah: '<path d="m6 9 6 6 6-6"/>', atas: '<path d="m18 15-6-6-6 6"/>', panah: '<path d="M5 12h14M13 5l7 7-7 7"/>',
@@ -24,7 +27,7 @@
     mata: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>', mataTutup: '<path d="M9.9 4.2A10 10 0 0 1 12 4c6.5 0 10 8 10 8a17 17 0 0 1-2.2 3.2M6.6 6.6A17 17 0 0 0 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.4-1.6"/><path d="m2 2 20 20"/>',
     unduh: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>', unggah: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
     tautan: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>', salin: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
-    wa: '<path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 10c.5 2 2 3.5 4 4"/>', surat: '<rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="m22 7-10 6L2 7"/>',
+    wa: '<path d="M7.9 20.6A9 9 0 1 0 3.4 16L2 22z"/><path d="M8.6 8.4c.4-.6 1.2-.6 1.5 0l.6 1.1c.2.4.1.8-.2 1.1l-.4.4a6 6 0 0 0 2.9 2.9l.4-.4c.3-.3.7-.4 1.1-.2l1.1.6c.6.3.6 1.1 0 1.5l-.6.4c-.8.5-1.8.6-2.6.2a8.5 8.5 0 0 1-4.2-4.2c-.4-.8-.3-1.8.2-2.6z"/>', surat: '<rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="m22 7-10 6L2 7"/>',
     jam: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', segitiga: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>', seru: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/>', cek: '<path d="M20 6 9 17l-5-5"/>',
     cekBulat: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>', xBulat: '<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>',
@@ -41,10 +44,10 @@
     kirim: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>', lapis: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
     uang: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>', daftar: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
     lain: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', gedung: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>',
-    peluit: '<circle cx="9" cy="14" r="6"/><path d="M12.5 9.2 20 6v4l-6 2"/><circle cx="9" cy="14" r="1.5"/>', seret: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
+    peluit: '<circle cx="8.5" cy="14.5" r="6.5"/><circle cx="8.5" cy="14.5" r="1.7"/><path d="M8.5 8H21.5v5h-7.6"/><path d="M15.5 8V5.5"/>', seret: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
     palet: '<circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 0 0 0 20c1 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2A5.6 5.6 0 0 0 22 11c0-5-4.5-9-10-9z"/>',
     formulir: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3V2h6v1M9 9h6M9 13h6M9 17h3"/>', data: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/>',
-    hp: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>', pasang: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>', koin: '<circle cx="9" cy="9" r="6"/><path d="M18.1 10.4A6 6 0 1 1 10.4 18"/><path d="M9 6v6M7 8h3.5a1.5 1.5 0 0 1 0 3H7"/>'
+    hp: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>', pasang: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>', koin: '<circle cx="12" cy="8" r="6"/><circle cx="12" cy="8" r="2.5"/><path d="M4.5 15.4c.8 1.5 3.9 2.6 7.5 2.6s6.7-1.1 7.5-2.6M4.5 19.2c.8 1.5 3.9 2.6 7.5 2.6s6.7-1.1 7.5-2.6"/>'
   };
   function ikon(n, kelas) { return '<svg class="ik' + (kelas ? ' ' + kelas : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (IKON[n] || IKON.info) + '</svg>'; }
   MR.UI.ikon = function (n) { var p = { 'circle-check': 'cekBulat', 'circle-x': 'xBulat', 'triangle-alert': 'segitiga', info: 'info' }; return ikon(p[n] || n); };

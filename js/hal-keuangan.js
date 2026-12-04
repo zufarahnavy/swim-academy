@@ -22,6 +22,7 @@
         ctx.el.innerHTML = '<div class="kepala-hal"><div class="judul"><h1>Arus Kas</h1><p>' + e(F.bulan(d.bulan)) + ' · ' + rg.jumlah + ' transaksi' + (d.tertutup ? ' · <b class="teks-bahaya">bulan sudah ditutup</b>' : '') + '</p></div><div class="aksi">' + UI2.pilihBulan(st.bulan) +
           (d.bolehEkspor ? '<button type="button" class="btn" data-a="excel">' + ik('unduh') + 'Excel</button><button type="button" class="btn" data-a="pdf">' + ik('cetak') + 'PDF</button>' : '') +
           (Sesi.punya('pengaturan.master') ? '<button type="button" class="btn" data-a="kategori">' + ik('tag') + 'Kelola kategori</button>' : '') +
+          (d.bolehInput && Sesi.punya('honor.bayar') ? '<button type="button" class="btn" data-a="bayarHonor">' + ik('koin') + 'Bayar honor</button>' : '') +
           (d.bolehInput ? '<button type="button" class="btn primer" data-a="input" data-kunci="n">' + ik('plus') + 'Input transaksi</button>' : '') + '</div></div>' +
           (d.tertutup ? '<div class="peringatan bahaya">' + ik('gembok') + '<div><b>Bulan ' + e(F.bulan(d.bulan)) + ' sudah ditutup</b>Transaksi baru atau perubahan hanya bisa dilakukan Owner dengan alasan, dan tercatat di log audit.</div></div>' : '') +
           '<div class="grid g4 kpi-baris stagger mt16">' +
@@ -51,6 +52,7 @@
         ctx.on('input', '[data-f=q]', MR.U.debounce(function (i) { st.q = i.value; gambar(); }, 120));
         ctx.aksi({
           input: function () { formTrx(d, null); },
+          bayarHonor: function () { W.formBayarHonor({}); },
           kategori: function () { W.kelolaKategoriKas(d.kategori, function () { R.segarkanDiam(); }); },
           buka: function (t) { var x = d.rows.filter(function (y) { return y.trx_id === t.dataset.id; })[0]; if (x && x._sinkron) { MR.UI.toast('Transaksi sedang disinkronkan ke server…', 'info'); return; } if (x) detailTrx(x, d); },
           excel: function () { Xlsx.unduh('Arus_Kas_' + d.bulan, [{ nama: 'Transaksi ' + d.bulan, kolom: ['ID', 'Tanggal', 'Tipe', 'Kategori', 'Nama', 'Uraian', 'Nominal', 'Status', 'Dicatat oleh', 'Alasan batal'], baris: saring().slice().reverse().map(function (t) { return [t.trx_id, t.tanggal, t.tipe, t.kategori, t.nama, t.penjelasan, t.tipe === 'Pemasukan' ? t.nominal : -t.nominal, t.status, t.oleh, t.alasan_batal]; }) }, { nama: 'Ringkasan', kolom: ['Keterangan', 'Nilai'], baris: [['Saldo awal', rg.saldo_awal], ['Pemasukan', rg.masuk], ['Pengeluaran', rg.keluar], ['Saldo akhir', rg.saldo_akhir]] }]); },
@@ -64,7 +66,8 @@
     var ubah = !!t, tipe = t ? t.tipe : (isian && isian.tipe) || 'Pemasukan', bukti = null, owner = Sesi.peran() === 'owner', bisaKat = Sesi.punya('pengaturan.master');
     /* Kategori otomatis (Pendaftaran, Perpanjangan, Penambahan Biaya, Trial) dicatat sistem saat verifikasi → tidak ditawarkan di input manual */
     function opsiKat(pilih) { pilih = pilih || (t ? t.kategori_id : isian && isian.kategori_id); return d.kategori.filter(function (k) { return k.tipe === tipe && ((k.aktif !== 'T' && k.sistem !== 'Y') || (t && t.kategori_id === k.kategori_id)); }).map(function (k) { return '<option value="' + e(k.kategori_id) + '"' + (pilih === k.kategori_id ? ' selected' : '') + '>' + e(k.nama) + '</option>'; }).join('') + (bisaKat ? '<option value="__baru">＋ Tambah kategori baru…</option>' : ''); }
-    var m = MR.UI.modal({ judul: ubah ? 'Ubah transaksi ' + t.trx_id : 'Input transaksi', sub: ubah ? 'Hanya Owner. Nilai lama dan baru tercatat di log audit.' : 'Pendaftaran & perpanjangan sudah tercatat otomatis saat verifikasi.', isi: '<form class="form">' +
+    var bisaHonor = !ubah && Sesi.punya('honor.bayar');
+    var m = MR.UI.modal({ judul: ubah ? 'Ubah transaksi ' + t.trx_id : 'Input transaksi', sub: ubah ? 'Hanya Owner. Nilai lama dan baru tercatat di log audit.' : 'Pendaftaran & perpanjangan sudah tercatat otomatis saat verifikasi.', isi: (bisaHonor ? '<div class="mode-input">' + UI2.seg('modeInput', [{ v: 'umum', label: 'Transaksi umum', ikon: 'dompet' }, { v: 'honor', label: 'Bayar Honor Pelatih (Dari Sesi Usai)', ikon: 'koin' }], 'umum', 'lebar') + '</div>' : '') + '<form class="form">' +
       '<div class="fld">' + UI2.seg('tipe', [{ v: 'Pemasukan', label: 'Pemasukan', ikon: 'naik' }, { v: 'Pengeluaran', label: 'Pengeluaran', ikon: 'turun' }], tipe, 'lebar') + '</div>' +
       UI2.fld({ k: 'tanggal', label: 'Tanggal', tipe: 'date', v: t ? t.tanggal : (isian && isian.tanggal) || UI2.hariIni(), l: 'l3', attr: ' max="' + UI2.hariIni() + '"' }) +
       '<div class="fld l3" data-k="kategori_id"><label>Kategori <span class="wajib">*</span></label><select class="inp" name="kategori_id"><option value="">— Pilih —</option>' + opsiKat() + '</select>' +
@@ -76,7 +79,7 @@
       (ubah || (d.tertutup && owner) ? UI2.fld({ k: 'alasan', label: ubah ? 'Alasan perubahan' : 'Alasan (bulan sudah ditutup)', tipe: 'area', baris: 2, wajib: true }) : '') + '</form>',
       kaki: '<button type="button" class="btn" data-tutup>Batal</button><button type="button" class="btn primer" data-ok>' + (ubah ? 'Simpan perubahan' : 'Simpan transaksi') + '</button>' });
     var f = m.el.querySelector('form');
-    UI2.hidupkanSeg(m.el); m.el.addEventListener('seg', function (ev) { tipe = ev.detail.v; f.kategori_id.innerHTML = '<option value="">— Pilih —</option>' + opsiKat(''); tutupKatBaru(); });
+    UI2.hidupkanSeg(m.el); m.el.addEventListener('seg', function (ev) { if (ev.detail.seg === 'modeInput') { if (ev.detail.v === 'honor') { m.tutup(); W.formBayarHonor({ kembali: function () { formTrx(d, null); } }); } return; } tipe = ev.detail.v; f.kategori_id.innerHTML = '<option value="">— Pilih —</option>' + opsiKat(''); tutupKatBaru(); });
     /* Pintasan: tambah kategori tanpa keluar dari form */
     var kb = f.querySelector('.kat-baru');
     function tutupKatBaru() { kb.hidden = true; f.kategori_id.hidden = false; }
@@ -169,11 +172,14 @@
   function detailTrx(t, d) {
     var owner = d.bolehUbah;
     var m = MR.UI.laci({ judul: t.nama, sub: e(t.trx_id) + ' · ' + e(F.tglPanjang(t.tanggal)), isi:
-      '<div class="kartu pad tengah" style="background:' + (t.tipe === 'Pemasukan' ? '#F0FDF4' : '#FEF2F2') + '"><div class="kecil redup">' + e(t.tipe) + ' · ' + e(t.kategori) + '</div><div class="kpi-nilai mt8 ' + (t.tipe === 'Pemasukan' ? 'teks-ok' : 'teks-bahaya') + '">' + (t.tipe === 'Pemasukan' ? '+' : '−') + F.rp(t.nominal) + '</div><div class="kecil redup mt8">' + e(Inti.de.terbilang(t.nominal)) + ' rupiah</div></div>' +
+      '<div class="kartu pad tengah" style="background:' + (t.tipe === 'Pemasukan' ? '#F0FDF4' : '#FEF2F2') + '"><div class="kecil redup">' + e(t.tipe) + ' · ' + e(t.kategori) + '</div><div class="kpi-nilai mt8 ' + (t.tipe === 'Pemasukan' ? 'teks-ok' : 'teks-bahaya') + '">' + (t.tipe === 'Pemasukan' ? '+' : '−') + F.rp(t.nominal) + '</div><div class="kecil redup mt8">' + e(Inti.dokumen.terbilang(t.nominal)) + '</div></div>' +
       (t.status === 'batal' ? '<div class="peringatan bahaya mt12">' + ik('xBulat') + '<div><b>Dibatalkan</b>' + e(t.alasan_batal) + '</div></div>' : '') +
       '<div class="grid g2 mt16">' + [['Uraian', t.penjelasan || '-'], ['Paket terkait', t.enr_id || '-'], ['Dicatat oleh', t.oleh + ' · ' + F.waktu(t.dibuat_at)], ['Diubah', t.diubah_at ? F.waktu(t.diubah_at) : '-']].map(function (x) { return '<div><div class="kecil redup">' + x[0] + '</div><b class="kecil putus">' + e(x[1]) + '</b></div>'; }).join('') + '</div>' +
+      (t.honor && t.honor.length ? '<div class="kartu pad mt16"><div class="baris"><span class="ubin ungu" style="width:34px;height:34px">' + ik('koin', 'k') + '</span><div class="tumpuk tumbuh"><b class="kecil">Honor pelatih terhubung (' + t.honor.length + ' item)</b><span class="kecil redup">Nominal terkunci. Membatalkan transaksi ini mengembalikan item ke "Siap dibayar".</span></div></div><div class="tumpuk mt8" style="gap:4px">' +
+        t.honor.map(function (h) { return '<div class="baris ujung kecil garis-atas"><span>' + (h.jenis === 'bonus' ? ik('piala', 'k') + ' Bonus target' : e(F.tgl(h.tanggal))) + ' · ' + e(String(h.klasifikasi || '').replace(/ · pertemuan ke-\d+$/, '')) + '</span><span class="baris" style="gap:6px">' + statusHonor(h.status) + '<b class="angka">' + F.rp(h.nominal) + '</b></span></div>'; }).join('') + '</div></div>' : '') +
+      (t.metode_bayar ? '<p class="kecil redup mt8">Metode: <b>' + e(t.metode_bayar) + '</b></p>' : '') +
       '<div id="bukti-trx" class="mt16">' + (t.bukti_url ? UI2.muatSebaris('Memuat bukti…') : '') + '</div>',
-      kaki: (owner && t.status !== 'batal' ? '<button type="button" class="btn bahaya" data-x="batal">Batalkan</button><button type="button" class="btn primer" data-x="ubah">' + ik('pensil', 'k') + 'Ubah</button>' : '<button type="button" class="btn" data-tutup>Tutup</button>') });
+      kaki: owner && t.status !== 'batal' && t.sumber === 'honor' ? '<button type="button" class="btn bahaya" data-x="batal">Batalkan pembayaran honor</button><span class="tumbuh"></span><button type="button" class="btn" data-tutup>Tutup</button>' : (owner && t.status !== 'batal' ? '<button type="button" class="btn bahaya" data-x="batal">Batalkan</button><button type="button" class="btn primer" data-x="ubah">' + ik('pensil', 'k') + 'Ubah</button>' : '<button type="button" class="btn" data-tutup>Tutup</button>') });
     if (t.bukti_url) API.berkas(t.bukti_url).then(function (u) { var w = m.el.querySelector('#bukti-trx'); if (w) w.innerHTML = '<div class="kecil redup">Bukti</div>' + (/pdf/.test(u) ? '<a class="btn kecil mt8" href="' + e(u) + '" target="_blank" rel="noopener">Buka PDF</a>' : '<img src="' + e(u) + '" alt="Bukti" style="width:100%;border-radius:12px;margin-top:6px;border:1px solid var(--garis)">'); }).catch(function () { });
     m.on('click', '[data-x=ubah]', function () { formTrx(d, t); });
     m.on('click', '[data-x=batal]', function () { UI2.mintaTeks({ judul: 'Batalkan transaksi?', pesan: 'Transaksi tidak dihapus — ditandai batal dan tidak dihitung di saldo.', label: 'Alasan pembatalan', ok: 'Batalkan transaksi', bahaya: true }).then(function (al) { if (al) API.T('kas.batal', { trx_id: t.trx_id, alasan: al }).then(function () { m.tutup(); MR.UI.toast('Transaksi dibatalkan.', 'ok'); R.muatUlang(); }).catch(MR.UI.galat); }); });
@@ -183,25 +189,35 @@
   R.daftar('honor', {
     judul: 'Honor Pelatih', kerangka: 'dashboard', peran: OA,
     render: function (ctx) {
-      var st = ctx.st; st.bulan = st.bulan || UI2.bulanIni();
+      var st = ctx.st; st.bulan = st.bulan || UI2.bulanIni(); st.htab = st.htab || ctx.q.tab || 'rekap';
+      var tabs = (Sesi.punya('honor.rekap_lihat') ? [{ v: 'rekap', label: 'Rekap bulanan', ikon: 'grafik' }] : []).concat(Sesi.punya('honor.rekap_lihat') || Sesi.punya('honor.bayar') || Sesi.punya('honor.atur') ? [{ v: 'tagihan', label: 'Siap dibayar', ikon: 'koin' }] : []);
+      if (Sesi.punya('honor.atur')) tabs.push({ v: 'atur', label: 'Pengaturan pencairan', ikon: 'slider' });
+      if (!tabs.some(function (t) { return t.v === st.htab; })) st.htab = (tabs[0] || {}).v || 'rekap';
+      ctx.on('seg', '.seg[data-seg=htab]', function (x, ev) { st.htab = ev.detail.v; R.tampilkan({ diam: true, bingkai: true }); });
+      if (st.htab === 'tagihan') return W.halTagihanHonor(ctx, tabs);
+      if (st.htab === 'atur') return W.halAturHonor(ctx, tabs);
       return API.Q('honor.rekap', { bulan: st.bulan }).then(function (d) {
         if (ctx.basi()) return;
+        var stt = d.status_total || {};
         var multiWil = {}; d.pelatih.forEach(function (p) { p.kategori.forEach(function (k) { multiWil[k.wilayah || '-'] = 1; }); }); multiWil = Object.keys(multiWil).length > 1;
-        ctx.el.innerHTML = '<div class="kepala-hal"><div class="judul"><h1>Rekap Honor Pelatih</h1><p>Honor sesi = absensi yang dihitung × tarif wilayah per kategori (tarif khusus pelatih diutamakan), ditambah bonus target sesi bulanan.</p></div><div class="aksi">' + UI2.pilihBulan(st.bulan) +
+        ctx.el.innerHTML = '<div class="kepala-hal"><div class="judul"><h1>Rekap Honor Pelatih</h1><p>Honor dihitung per pertemuan usai dari matriks kota × program × lokasi × tipe peserta (honor khusus diutamakan), ditambah bonus target bulanan.</p></div><div class="aksi">' + UI2.pilihBulan(st.bulan) +
           (Sesi.punya('laporan.ekspor') ? '<button type="button" class="btn" data-a="excel">' + ik('unduh') + 'Excel</button><button type="button" class="btn" data-a="pdf">' + ik('cetak') + 'PDF</button>' : '') +
-          '</div></div>' +
-          (d.tertutup ? '<div class="peringatan info">' + ik('gembok') + '<div><b>Bulan sudah ditutup</b>Rekap ini terkunci dan sesuai ringkasan tutup bulan.</div></div>' : '') +
+          '</div></div>' + UI2.seg('htab', tabs, st.htab) +
+          (d.tertutup ? '<div class="peringatan info mt12">' + ik('gembok') + '<div><b>Bulan sudah ditutup</b>Rekap ini terkunci dan sesuai ringkasan tutup bulan.</div></div>' : '') +
+          (d.pencairan ? '<div class="status-honor mt12">' + [['lunas', 'Sudah dibayar', 'ok'], ['siap', 'Siap dibayar', 'info'], ['menunggu', 'Menunggu verifikasi', 'warn'], ['belum', 'Belum tercatat (sebelum ' + F.tgl(d.pencairan.mulai) + ')', 'netral']].filter(function (x) { return stt[x[0]]; }).map(function (x) { return '<span class="status ' + x[2] + ' polos">' + e(x[1]) + ' · ' + F.rp(stt[x[0]]) + '</span>'; }).join('') + (stt.siap && d.bolehBayar ? '<button type="button" class="btn kecil primer" data-a="bayarHonor">' + ik('koin', 'k') + 'Bayar honor</button>' : '') + '</div>' : '') +
           '<div class="grid g4 kpi-baris stagger mt16">' + UI2.kpi({ i: 0, label: 'Total honor', nilai: F.rpR(d.total), rp: true, ikon: 'koin', warna: 'hijau', sub: 'Sesi ' + F.rpR(d.honor_sesi || 0) + ' + bonus ' + F.rpR(d.bonus || 0) }) + UI2.kpi({ i: 1, label: 'Sesi dihitung', nilai: d.total_sesi, ikon: 'absen' }) + UI2.kpi({ i: 2, label: 'Bonus target', nilai: F.rpR(d.bonus || 0), rp: true, ikon: 'piala', warna: 'oranye', sub: d.pelatih.filter(function (p) { return p.bonus > 0; }).length + ' pelatih mencapai target' }) + UI2.kpi({ i: 3, label: 'Pelatih bertugas', nilai: d.pelatih.length, ikon: 'peluit', warna: 'ungu' }) + '</div>' +
           (d.bonus_target && d.bonus_target.length ? '<div class="baris bungkus mt12 kecil redup" style="gap:6px">' + ik('piala', 'k') + 'Bonus target: ' + d.bonus_target.map(function (t) { return '<span class="chip">' + t.min + (t.maks ? '–' + t.maks : '+') + ' sesi = ' + F.rp(t.bonus) + '</span>'; }).join('') + '</div>' : '') +
           (d.bolehTarif ? '<p class="kecil redup mt12">' + ik('info', 'k') + ' Ubah tarif di <a href="#/harga">Harga, Tarif & Aturan</a>. Perubahan berlaku sesuai tanggal mulai, bukan mundur.</p>' : '') +
           (d.pelatih.length ? '<div class="grid g2 mt16 stagger">' + d.pelatih.map(function (p, i) {
             return '<div class="kartu pad klik" data-a="buka" data-id="' + e(p.coach_id) + '" tabindex="0" role="button" style="--i:' + i + '"><div class="baris">' + UI2.avatar(p.nama) + '<div class="tumpuk tumbuh"><b>' + e(p.nama) + '</b><span class="kecil redup">' + e(p.lisensi || 'Tanpa lisensi') + ' · ' + p.total_sesi + ' sesi</span></div><b class="nominal" style="font:800 18px var(--f-judul)">' + F.rp(p.total) + '</b></div>' +
               '<div class="tumpuk mt12" style="gap:6px">' + p.kategori.map(function (k) { return '<div class="baris ujung kecil"><span class="baris bungkus" style="gap:6px">' + UI2.lencana(k.kategori) + (k.wilayah && multiWil ? '<span class="tag-kecil">' + e(k.wilayah) + '</span>' : '') + (k.khusus ? '<span class="status ungu polos">Tarif khusus</span>' : '') + '</span><span class="angka">' + k.sesi + ' × ' + F.rp(k.tarif) + ' = <b>' + F.rp(k.subtotal) + '</b></span></div>'; }).join('') +
+              (p.status_total ? '<div class="baris bungkus kecil mt8" style="gap:6px">' + (p.status_total.lunas ? '<span class="status ok polos">Lunas ' + F.rpR(p.status_total.lunas) + '</span>' : '') + (p.status_total.siap ? '<span class="status info polos">Siap ' + F.rpR(p.status_total.siap) + '</span>' : '') + (p.status_total.menunggu ? '<span class="status warn polos">Verifikasi ' + F.rpR(p.status_total.menunggu) + '</span>' : '') + '</div>' : '') +
               '<div class="baris ujung kecil garis-atas"><span class="baris" style="gap:6px">' + ik('piala', 'k') + 'Bonus target' + (p.bonus_tier ? ' <span class="status ok polos">' + p.bonus_tier.min + (p.bonus_tier.maks ? '–' + p.bonus_tier.maks : '+') + ' sesi</span>' : '') + '</span><b class="angka">' + (p.bonus ? F.rp(p.bonus) : '<span class="redup">' + W.sisaTarget(p.total_sesi, d.bonus_target) + '</span>') + '</b></div></div>' + '</div>';
           }).join('') + '</div>' : '<div class="kartu pad mt16">' + MR.UI.kosong('Belum ada sesi dihitung', 'Rekap muncul setelah pelatih mengisi absensi.') + '</div>');
         ctx.on('change', '[name=bulan]', function (i) { if (i.value) { st.bulan = i.value; R.tampilkan({ diam: true, bingkai: true }); } });
         ctx.aksi({
           buka: function (t) { var p = d.pelatih.filter(function (x) { return x.coach_id === t.dataset.id; })[0]; if (p) rincianHonor(p, d); },
+          bayarHonor: function () { W.formBayarHonor({}); },
           excel: function () {
             var tier = function (p) { return p.bonus_tier ? p.bonus_tier.min + (p.bonus_tier.maks ? '–' + p.bonus_tier.maks : '+') + ' sesi' : '-'; };
             Xlsx.unduh('Honor_Pelatih_' + d.bulan, [
@@ -219,7 +235,7 @@
   function rincianHonor(p, d) {
     var m = MR.UI.laci({ lebar: true, judul: p.nama, sub: 'Rincian honor ' + e(F.bulan(d.bulan)) + ' · ' + p.total_sesi + ' sesi · ' + F.rp(p.total), isi:
       '<div class="grid g3 ringkas-honor">' + [['Honor sesi', F.rp(p.honor_sesi)], ['Bonus target', p.bonus ? F.rp(p.bonus) : W.sisaTarget(p.total_sesi, d.bonus_target)], ['Total honor', F.rp(p.total)]].map(function (x) { return '<div class="kartu pad"><div class="kecil redup">' + x[0] + '</div><b class="nominal">' + e(x[1]) + '</b></div>'; }).join('') + '</div><div class="mt16"></div>' +
-      UI2.tabel({ baris: p.rincian, kolom: [{ label: 'Tanggal', f: function (r) { return e(F.tglHari(r.tanggal)); } }, { label: 'Kategori', f: function (r) { return UI2.lencana(r.kategori) + (r.sesi_lebih ? ' <span class="status warn polos">lebih</span>' : ''); } }, { label: 'Peserta', f: function (r) { return e(r.peserta) + (r.pengganti ? '<div class="kecil redup">' + ik('info', 'k') + ' ' + e(r.pengganti) + '</div>' : ''); } }, { label: 'Kolam', f: function (r) { return e(r.kolam) + (r.wilayah ? '<div class="kecil redup">' + e(r.wilayah) + '</div>' : ''); } }, { label: 'Tarif', kanan: true, f: function (r) { return '<span class="nominal">' + F.rp(r.tarif) + '</span>'; } }] }),
+      UI2.tabel({ baris: p.rincian, kolom: [{ label: 'Tanggal', f: function (r) { return e(F.tglHari(r.tanggal)); } }, { label: 'Kategori', f: function (r) { return UI2.lencana(r.kategori) + (r.sesi_lebih ? ' <span class="status warn polos">lebih</span>' : ''); } }, { label: 'Peserta', f: function (r) { return e(r.peserta) + (r.pengganti ? '<div class="kecil redup">' + ik('info', 'k') + ' ' + e(r.pengganti) + '</div>' : ''); } }, { label: 'Kolam', f: function (r) { return e(r.kolam) + (r.wilayah ? '<div class="kecil redup">' + e(r.wilayah) + '</div>' : ''); } }, { label: 'Status', f: function (r) { return statusHonor(r.status, r.expense_id); } }, { label: 'Tarif', kanan: true, f: function (r) { return '<span class="nominal">' + F.rp(r.tarif) + '</span>'; } }] }),
       kaki: '<button type="button" class="btn" data-tutup>Tutup</button>' });
   }
 
@@ -329,5 +345,142 @@
       });
     }
   });
+
+
+  /* ================= Honor per sesi usai (v1.4): status, tagihan, pencairan ================= */
+  var LABEL_ST_HONOR = { PAID: ['Lunas', 'ok'], READY_TO_PAY: ['Siap dibayar', 'info'], PENDING_VERIFICATION: ['Menunggu verifikasi', 'warn'], BATAL: ['Batal', 'netral'] };
+  function statusHonor(st, exp) { var x = LABEL_ST_HONOR[st]; return x ? '<span class="status ' + x[1] + ' polos" title="' + e(exp || '') + '">' + x[0] + '</span>' : '<span class="kecil redup">belum tercatat</span>'; }
+  W.statusHonor = statusHonor;
+  function deskripsi(nama, items) {
+    var sesi = items.filter(function (h) { return h.jenis !== 'bonus'; }).length, bonus = items.length - sesi;
+    return 'Honor ' + (sesi ? sesi + ' Sesi' : '') + (sesi && bonus ? ' + ' : '') + (bonus ? 'Bonus' : '') + ' - ' + nama + ': ' + items.map(function (h) { return (h.jenis === 'bonus' ? '' : '#' + h.absen_id + ' ' + F.tgl(h.tanggal).replace(/ \d{4}$/, '') + ' ') + String(h.klasifikasi || '').replace(/ · pertemuan ke-\d+$/, '').replace(/ · /g, ' ') + ' (' + F.ribuan(h.nominal) + ')'; }).join(', ');
+  }
+  function alasanTidakBisa(x, cfg) { if (x.status === 'PENDING_VERIFICATION') return 'Menunggu verifikasi Admin'; if (cfg.mode === 'batch_periodic' && !x.grup_tutup) return 'Periode belum selesai'; return ''; }
+
+  /* Form "Bayar Honor Pelatih (Dari Sesi Usai)" — terhubung langsung ke item honor, nominal terkunci */
+  W.formBayarHonor = function (o) {
+    o = o || {};
+    return API.Q('honor.tagihan', {}, { segar: true }).then(function (t) {
+      if (!t.bolehBayar) { MR.UI.toast('Anda tidak memiliki izin membayar honor (butuh izin Bayar honor & Input kas).', 'warn'); return; }
+      var cfg = t.pengaturan, pel = t.pelatih.filter(function (p) { return p.siap.n || p.menunggu.n; }), pilihCoach = o.coach_id || ((pel.filter(function (p) { return p.bisa.n; })[0] || pel[0] || {}).coach_id || ''), dipilih = {}, bukti = null;
+      (o.honor_ids || []).forEach(function (id) { dipilih[id] = 1; });
+      var m = MR.UI.modal({ judul: 'Input pengeluaran', sub: 'Honor diambil dari sesi yang sudah usai — tidak perlu mengetik nominal.', lebar: true, isi:
+        (o.kembali ? '<div class="mode-input">' + UI2.seg('modeInput', [{ v: 'umum', label: 'Transaksi umum', ikon: 'dompet' }, { v: 'honor', label: 'Bayar Honor Pelatih (Dari Sesi Usai)', ikon: 'koin' }], 'honor', 'lebar') + '</div>' : '') +
+        (pel.length ? '<form class="form" novalidate>' +
+          UI2.fld({ k: 'coach_id', label: 'Pelatih', tipe: 'select', opsi: pel.map(function (p) { return { v: p.coach_id, l: p.nama + ' — ' + p.bisa.n + ' siap (' + F.rp(p.bisa.total) + ')' + (p.menunggu.n ? ' · ' + p.menunggu.n + ' menunggu verifikasi' : '') }; }), v: pilihCoach, kosong: false, l: 'l4' }) +
+          '<div class="fld l2"><label>Kategori</label><div class="inp terkunci">' + ik('gembok', 'k') + e(t.kategori_honor) + '</div></div>' +
+          '<div class="fld" data-k="honor_ids"><label>Item honor siap dibayar <span class="wajib">*</span></label><div class="honor-pilih" id="honor-pilih"></div><span class="galat"></span></div>' +
+          '<div class="fld l2"><label>Nominal (otomatis)</label><div class="inp terkunci angka" id="honor-total">Rp0</div></div>' +
+          UI2.fld({ k: 'tanggal', label: 'Tanggal bayar', tipe: 'date', v: UI2.hariIni(), l: 'l2', attr: ' max="' + UI2.hariIni() + '"' }) +
+          UI2.fld({ k: 'metode', label: 'Metode pembayaran', tipe: 'select', opsi: t.metode, v: 'Transfer Bank', kosong: false, l: 'l2' }) +
+          '<div class="fld"><label>Deskripsi (otomatis)</label><textarea class="inp terkunci" id="honor-desk" rows="3" readonly></textarea></div>' +
+          '<div class="fld l3" data-k="bukti"><label>Bukti transfer (opsional)</label><input class="inp" type="file" name="bukti_f" accept="image/png,image/jpeg,application/pdf"><span class="galat"></span></div>' +
+          UI2.fld({ k: 'catatan', label: 'Catatan (opsional)', l: 'l3' }) +
+          '<div class="fld" data-k="alasan" hidden id="fld-alasan"><label>Alasan (bulan sudah ditutup)</label><textarea class="inp" name="alasan" rows="2"></textarea><span class="galat"></span></div>' +
+          (cfg.mode === 'batch_periodic' ? '<p class="kecil redup fld">' + ik('info', 'k') + ' Mode pencairan per periode (' + (cfg.periode === 'bulanan' ? 'bulanan' : 'mingguan') + '): satu periode dibayar sekaligus setelah periodenya selesai.</p>' : '') + '</form>'
+          : MR.UI.kosong('Tidak ada honor yang menunggu dibayar', 'Honor muncul otomatis setiap pelatih menandai sesi usai.')),
+        kaki: '<button type="button" class="btn" data-tutup>Batal</button>' + (pel.length ? '<button type="button" class="btn primer" data-ok>' + ik('cek', 'k') + 'Simpan pengeluaran</button>' : '') });
+      UI2.hidupkanSeg(m.el);
+      m.el.addEventListener('seg', function (ev) { if (ev.detail.seg === 'modeInput' && ev.detail.v === 'umum' && o.kembali) { m.tutup(); o.kembali(); } });
+      if (!pel.length) return;
+      var f = m.el.querySelector('form'), wadah = m.el.querySelector('#honor-pilih');
+      function itemsCoach() { return t.items.filter(function (x) { return x.coach_id === pilihCoach && x.status !== 'PAID'; }); }
+      function terpilih() { return itemsCoach().filter(function (x) { return dipilih[x.honor_id]; }); }
+      function gambar() {
+        var items = itemsCoach(), grup = {}, urutG = [];
+        items.forEach(function (x) { if (!grup[x.grup]) { grup[x.grup] = { label: x.grup_label, items: [] }; urutG.push(x.grup); } grup[x.grup].items.push(x); });
+        if (!Object.keys(dipilih).length) items.forEach(function (x) { if (x.bisa_bayar) dipilih[x.honor_id] = 1; });
+        wadah.innerHTML = urutG.length ? urutG.map(function (k) {
+          var g = grup[k], bisa = g.items.filter(function (x) { return x.bisa_bayar; }), semuaPilih = bisa.length && bisa.every(function (x) { return dipilih[x.honor_id]; });
+          return '<div class="honor-grup"><label class="honor-grup-kepala"><input type="checkbox" data-grup="' + e(k) + '"' + (semuaPilih ? ' checked' : '') + (bisa.length ? '' : ' disabled') + '><b class="kecil tumbuh">' + e(g.label) + '</b><span class="kecil angka">' + F.rp(g.items.reduce(function (a, x) { return a + x.nominal; }, 0)) + '</span></label>' +
+            g.items.map(function (x) { var why = alasanTidakBisa(x, cfg); return '<label class="honor-item' + (why ? ' redup' : '') + '"><input type="checkbox" data-id="' + e(x.honor_id) + '"' + (dipilih[x.honor_id] && !why ? ' checked' : '') + (why ? ' disabled' : '') + '><span class="tumpuk tumbuh" style="min-width:0"><span class="kecil">' + (x.jenis === 'bonus' ? ik('piala', 'k') + ' <b>Bonus target</b>' : '<b>' + e(F.tglHari(x.tanggal)) + '</b> · #' + e(x.absen_id)) + '</span><span class="kecil redup satu-baris">' + e(String(x.klasifikasi || '').replace(/ · pertemuan ke-\d+$/, '')) + (x.catatan ? ' · ' + e(x.catatan) : '') + (why ? ' · <span class="teks-warn">' + e(why) + '</span>' : '') + '</span></span><b class="angka kecil">' + F.rp(x.nominal) + '</b></label>'; }).join('') + '</div>';
+        }).join('') : '<p class="kecil redup">Pelatih ini tidak punya honor yang menunggu.</p>';
+        hitung();
+      }
+      function hitung() {
+        var p = terpilih(), total = p.reduce(function (a, x) { return a + x.nominal; }, 0), nama = (pel.filter(function (x) { return x.coach_id === pilihCoach; })[0] || {}).nama || '';
+        m.el.querySelector('#honor-total').textContent = F.rp(total);
+        m.el.querySelector('#honor-desk').value = p.length ? deskripsi(nama, p) : '—';
+        var ok = m.el.querySelector('[data-ok]'); if (ok) ok.disabled = !p.length;
+      }
+      wadah.addEventListener('change', function (ev) {
+        var c = ev.target;
+        if (c.dataset.grup) { itemsCoach().filter(function (x) { return x.grup === c.dataset.grup && x.bisa_bayar; }).forEach(function (x) { if (c.checked) dipilih[x.honor_id] = 1; else delete dipilih[x.honor_id]; }); gambar(); return; }
+        if (c.dataset.id) {
+          var x0 = itemsCoach().filter(function (x) { return x.honor_id === c.dataset.id; })[0];
+          if (cfg.mode === 'batch_periodic' && x0) itemsCoach().filter(function (x) { return x.grup === x0.grup && x.bisa_bayar; }).forEach(function (x) { if (c.checked) dipilih[x.honor_id] = 1; else delete dipilih[x.honor_id]; });
+          else if (c.checked) dipilih[c.dataset.id] = 1; else delete dipilih[c.dataset.id];
+          gambar();
+        }
+      });
+      f.coach_id.addEventListener('change', function () { pilihCoach = f.coach_id.value; dipilih = {}; gambar(); });
+      f.bukti_f.addEventListener('change', function () { UI2.bacaBerkas(f.bukti_f.files[0], UI2.KOMPRES_BUKTI).then(function (b) { bukti = b; }, function (er) { MR.UI.tandaiGalat(f, { bukti: er.message }); }); });
+      gambar();
+      m.el.querySelector('[data-ok]').onclick = function () {
+        var v = UI2.baca(f), ids = terpilih().map(function (x) { return x.honor_id; });
+        if (!ids.length) { MR.UI.tandaiGalat(f, { honor_ids: 'Centang minimal satu item' }); return; }
+        MR.UI.kerja(this, function () { return API.T('honor.bayar', { coach_id: pilihCoach, honor_ids: ids, tanggal: v.tanggal, metode: v.metode, catatan: v.catatan, alasan: v.alasan, bukti: bukti ? { nama: bukti.nama, mime: bukti.mime, base64: bukti.base64 } : null }, { basi: ['kas.', 'honor.', 'dash.admin', 'analitik.', 'laporan.', 'tutup.'] }); }, { form: f }).then(function (r) {
+          m.tutup(); MR.UI.toast('Honor ' + r.n + ' item dibayar · ' + F.rp(r.total) + ' · ' + r.trx_id, 'ok', { durasi: 6000 }); R.muatUlang();
+        }).catch(function (er) { if (er && /ditutup/i.test(er.message || '')) { m.el.querySelector('#fld-alasan').hidden = false; } });
+      };
+    }).catch(MR.UI.galat);
+  };
+
+  /* Tab "Siap dibayar": ringkasan per pelatih + item per periode */
+  W.halTagihanHonor = function (ctx, tabs) {
+    var st = ctx.st;
+    return API.Q('honor.tagihan', { lunas: true }).then(function (t) {
+      if (ctx.basi()) return;
+      var cfg = t.pengaturan, total = { siap: 0, menunggu: 0, n: 0 };
+      t.pelatih.forEach(function (p) { total.siap += p.siap.total; total.menunggu += p.menunggu.total; total.n += p.siap.n; });
+      var lunas = t.items.filter(function (x) { return x.status === 'PAID'; });
+      ctx.el.innerHTML = '<div class="kepala-hal"><div class="judul"><h1>Honor Pelatih</h1><p>Honor tercatat otomatis setiap sesi usai (' + (cfg.mode === 'batch_periodic' ? 'dicairkan per periode ' + (cfg.periode === 'bulanan' ? 'bulanan' : 'mingguan') : 'bisa dicairkan per sesi') + (cfg.verifikasi ? ', perlu verifikasi Admin' : '') + '). Sejak ' + e(F.tgl(cfg.mulai)) + '.</p></div><div class="aksi">' + (t.bolehBayar ? '<button type="button" class="btn primer" data-a="bayar">' + ik('koin') + 'Bayar honor</button>' : '') + '</div></div>' + UI2.seg('htab', tabs, st.htab) +
+        '<div class="grid g3 kpi-baris stagger mt16">' + UI2.kpi({ i: 0, label: 'Siap dibayar', nilai: F.rpR(total.siap), rp: true, ikon: 'koin', warna: 'hijau', sub: total.n + ' item' }) + UI2.kpi({ i: 1, label: 'Menunggu verifikasi', nilai: F.rpR(total.menunggu), rp: true, ikon: 'jam', warna: 'oranye' }) + UI2.kpi({ i: 2, label: 'Dibayar (2 bulan terakhir)', nilai: F.rpR(lunas.reduce(function (a, x) { return a + x.nominal; }, 0)), rp: true, ikon: 'cekBulat', sub: lunas.length + ' item' }) + '</div>' +
+        (t.pelatih.length ? '<div class="grid g2 mt16 stagger">' + t.pelatih.map(function (p, i) {
+          var g = t.grup.filter(function (x) { return x.coach_id === p.coach_id; });
+          return '<section class="kartu" style="--i:' + i + '"><div class="kartu-kepala">' + UI2.avatar(p.nama) + '<div class="tumpuk tumbuh"><h2>' + e(p.nama) + '</h2><p>' + e(p.wilayah || '') + '</p></div><b class="nominal">' + F.rp(p.siap.total + p.menunggu.total) + '</b></div><div class="kartu-isi tumpuk" style="gap:6px">' +
+            g.map(function (x) { return '<div class="baris ujung kecil garis-atas"><span class="tumpuk"><b>' + e(x.label) + '</b><span class="redup">' + x.n + ' item' + (x.menunggu ? ' · ' + x.menunggu + ' menunggu verifikasi' : '') + (cfg.mode === 'batch_periodic' && !x.tutup ? ' · periode berjalan' : '') + '</span></span><b class="angka">' + F.rp(x.total) + '</b></div>'; }).join('') + '</div>' +
+            '<div class="kartu-kaki baris">' + (p.menunggu.n && t.bolehAtur ? '<button type="button" class="btn kecil" data-a="verif" data-id="' + e(p.coach_id) + '">' + ik('cek', 'k') + 'Setujui ' + p.menunggu.n + '</button>' : '') + '<span class="tumbuh"></span>' + (t.bolehBayar && p.bisa.n ? '<button type="button" class="btn kecil primer" data-a="bayar" data-id="' + e(p.coach_id) + '">' + ik('koin', 'k') + 'Bayar ' + F.rpR(p.bisa.total) + '</button>' : '<span class="kecil redup">' + (p.siap.n ? 'Menunggu periode selesai' : 'Menunggu verifikasi') + '</span>') + '</div></section>';
+        }).join('') + '</div>' : '<div class="kartu pad mt16">' + MR.UI.kosong('Semua honor sudah dibayar', 'Honor baru muncul setiap pelatih menandai sesi usai.') + '</div>') +
+        (lunas.length ? '<section class="kartu mt16"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>Riwayat pembayaran terbaru</h2><p>Item lunas & transaksi Arus Kas-nya</p></div></div>' + UI2.tabel({ baris: lunas.slice(-40).reverse(), kolom: [{ label: 'Pelatih', k: 'nama_pelatih' }, { label: 'Sesi', f: function (x) { return x.jenis === 'bonus' ? ik('piala', 'k') + ' Bonus' : e(F.tgl(x.tanggal)); } }, { label: 'Klasifikasi', f: function (x) { return '<span class="kecil">' + e(String(x.klasifikasi || '').replace(/ · pertemuan ke-\d+$/, '')) + '</span>'; } }, { label: 'Nominal', kanan: true, f: function (x) { return F.rp(x.nominal); } }, { label: 'Pengeluaran', f: function (x) { return '<span class="tag-kecil">' + e(x.expense_id) + '</span>'; } }, { label: 'Dibayar', f: function (x) { return e(F.waktu(x.dibayar_at)); } }] }) + '</section>' : '');
+      ctx.aksi({
+        bayar: function (b) { W.formBayarHonor({ coach_id: b.dataset.id }); },
+        verif: function (b) {
+          var ids = t.items.filter(function (x) { return x.coach_id === b.dataset.id && x.status === 'PENDING_VERIFICATION'; }).map(function (x) { return x.honor_id; });
+          MR.UI.konfirmasi({ judul: 'Setujui ' + ids.length + ' sesi?', pesan: 'Honor berubah menjadi "Siap dibayar" dan bisa dicairkan lewat Input Pengeluaran.', ok: 'Setujui' }).then(function (y) { if (y) MR.UI.kerja(b, function () { return API.T('honor.verifikasi', { honor_ids: ids }); }).then(function (r) { MR.UI.toast(r.disetujui + ' sesi disetujui.', 'ok'); R.muatUlang(); }).catch(function () { }); });
+        }
+      });
+      ctx.nanti(function () { UI2.hidupkan(ctx.el); });
+    });
+  };
+
+  /* Tab "Pengaturan pencairan" (izin honor.atur) */
+  W.halAturHonor = function (ctx, tabs) {
+    var st = ctx.st;
+    return API.Q('honor.tagihan', {}).then(function (t) {
+      if (ctx.basi()) return;
+      var c = t.pengaturan;
+      ctx.el.innerHTML = '<div class="kepala-hal"><div class="judul"><h1>Honor Pelatih</h1><p>Atur kapan honor dari sesi usai boleh dicairkan.</p></div></div>' + UI2.seg('htab', tabs, st.htab) +
+        '<div class="dua-kolom mt16"><form class="kartu pad" id="f-cair" novalidate><b>Pengaturan pencairan honor</b>' +
+        '<div class="fld mt16"><label>Mode pencairan</label>' + UI2.seg('mode', [{ v: 'per_session', label: 'Per sesi (bawaan)', ikon: 'absen' }, { v: 'batch_periodic', label: 'Per periode', ikon: 'kalender' }], c.mode, 'lebar') + '<span class="bantu">Per sesi: setiap sesi usai langsung bisa dibayar. Per periode: dibayar sekaligus setelah periode berakhir.</span></div>' +
+        '<div class="fld" id="fld-periode"' + (c.mode === 'batch_periodic' ? '' : ' hidden') + '><label>Periode</label>' + UI2.seg('periode', [{ v: 'mingguan', label: 'Mingguan (Senin–Minggu)' }, { v: 'bulanan', label: 'Bulanan' }], c.periode, 'lebar') + '</div>' +
+        '<div class="baris ujung baris-saklar fld"><span class="tumpuk"><b class="kecil">Wajib verifikasi Admin</b><span class="kecil redup">Sesi usai berstatus "Menunggu verifikasi" sampai disetujui</span></span>' + UI2.saklar('verifikasi', !!c.verifikasi, '', false) + '</div>' +
+        UI2.fld({ k: 'mulai', label: 'Honor per sesi dicatat mulai', tipe: 'date', v: c.mulai, attr: ' max="' + UI2.hariIni() + '"', bantu: 'Memundurkan tanggal akan mencatat honor sesi lama yang belum tercatat (pastikan belum dibayar manual agar tidak ganda).' }) +
+        '<div class="baris mt16"><span class="tumbuh"></span><button type="submit" class="btn primer">' + ik('cek', 'k') + 'Simpan pengaturan</button></div></form>' +
+        '<aside class="lengket"><div class="kartu pad"><b>Hitung ulang nominal</b><p class="kecil redup mt8">Setelah Owner mengubah matriks honor dengan tanggal berlaku mundur, item yang belum dibayar bisa disesuaikan. Item yang sudah lunas tidak berubah.</p><button type="button" class="btn lebar mt12" data-a="hitung">' + ik('segar', 'k') + 'Hitung ulang item belum dibayar</button></div>' +
+        '<div class="kartu pad mt16"><b>Alur</b><ol class="kecil langkah-daftar mt8"><li>Pelatih/Admin menandai sesi usai di Absensi.</li><li>Sistem membuat item honor (unik per sesi) sesuai matriks.</li><li>Admin membuka <b>Arus Kas → Input transaksi → Bayar Honor Pelatih</b>, mencentang item.</li><li>Tersimpan → item <b>Lunas</b> & terhubung ke transaksi; tidak bisa dibayar dua kali.</li></ol></div></aside></div>';
+      var f = ctx.el.querySelector('#f-cair'), seg = { mode: c.mode, periode: c.periode };
+      ctx.on('seg', '#f-cair .seg', function (x, ev) { seg[ev.detail.seg] = ev.detail.v; if (ev.detail.seg === 'mode') ctx.el.querySelector('#fld-periode').hidden = ev.detail.v !== 'batch_periodic'; });
+      f.addEventListener('submit', function (ev) {
+        ev.preventDefault(); var v = UI2.baca(f), baru = { mode: seg.mode, periode: seg.periode, verifikasi: !!v.verifikasi, mulai: v.mulai };
+        var mundur = v.mulai < c.mulai;
+        (mundur ? MR.UI.konfirmasi({ judul: 'Catat honor mulai ' + F.tgl(v.mulai) + '?', pesan: 'Sesi usai sejak tanggal itu yang belum punya item honor akan dibuatkan. Pastikan honor periode itu belum pernah dibayar manual di Arus Kas.', ok: 'Ya, catat' }) : Promise.resolve(true)).then(function (y) {
+          if (y) MR.UI.kerja(f.querySelector('[type=submit]'), function () { return API.T('honor.atur', { nilai: baru }); }, { form: f }).then(function (r) { MR.UI.toast('Pengaturan pencairan tersimpan' + (r.dibuat ? ' · ' + r.dibuat + ' item honor baru tercatat' : '') + '.', 'ok'); R.muatUlang(); }).catch(function () { });
+        });
+      });
+      ctx.aksi({ hitung: function (b) { MR.UI.kerja(b, function () { return API.T('honor.hitungUlang', {}); }).then(function (r) { MR.UI.toast(r.berubah ? r.berubah + ' item disesuaikan.' : 'Semua item sudah sesuai matriks.', 'ok'); R.muatUlang(); }).catch(function () { }); } });
+      ctx.nanti(function () { UI2.hidupkan(ctx.el); });
+    });
+  };
 
 })(window, document);

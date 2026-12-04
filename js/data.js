@@ -90,11 +90,16 @@
   /* Dampak aksi tulis → awalan aksi baca yang cache-nya dianggap basi (sisanya tetap utuh).
      Aksi yang tidak terdaftar (pengaturan, harga, hak akses, dll.) tetap membersihkan semua cache. */
   var DAMPAK = {
-    'kas.': ['kas.', 'dash.admin', 'analitik.', 'tutup.', 'laporan.'],
+    'kas.': ['kas.', 'dash.admin', 'analitik.', 'tutup.', 'laporan.', 'honor.'],
+    'honor.': ['honor.', 'kas.', 'dash.admin', 'analitik.', 'tutup.', 'laporan.'],
+    'klasifikasi.': ['klasifikasi.', 'atur.', 'owner.', 'siswa.', 'daftar.', 'honor.', 'jadwal.'],
+    'owner.': ['owner.', 'atur.', 'klasifikasi.', 'honor.', 'daftar.', 'siswa.'],
+    'dokumen.': ['dokumen.', 'atur.'],
+    'google.': ['atur.'],
     'absensi.': ['absensi.', 'dash.', 'siswa.', 'honor.', 'analitik.', 'jadwal.', 'tutup.', 'laporan.'],
     'siswa.': ['siswa.', 'dash.', 'jadwal.', 'absensi.hari', 'analitik.'],
     'paket.': ['siswa.', 'dash.', 'jadwal.', 'absensi.', 'kas.', 'analitik.', 'honor.', 'laporan.'],
-    'daftar.': ['daftar.', 'siswa.', 'dash.', 'kas.', 'jadwal.', 'absensi.hari', 'analitik.', 'laporan.'],
+    'daftar.': ['daftar.', 'siswa.', 'dash.', 'kas.', 'jadwal.', 'absensi.hari', 'analitik.', 'laporan.', 'dokumen.'],
     'jadwal.': ['jadwal.', 'absensi.hari', 'dash.', 'siswa.detail'],
     'kolam.': ['kolam.', 'dash.'],
     'materi.': ['materi.', 'dash.pelatih'],
