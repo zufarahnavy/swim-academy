@@ -35,10 +35,11 @@
     { id: 'rekap-saya', label: 'Rekap Saya', ikon: 'koin', peran: ['pelatih'], izin: ['honor.rekap_sendiri'] },
     { grup: 'Portal Orang Tua', id: 'anak', label: 'Anak Saya', ikon: 'renang', peran: ['ortu'] },
     { id: 'jadwal-anak', label: 'Jadwal', ikon: 'kalender', peran: ['ortu'], izin: ['jadwal.lihat'] },
-    { id: 'riwayat', label: 'Riwayat Hadir', ikon: 'riwayat', peran: ['ortu'], izin: ['absensi.riwayat'] }
+    { id: 'riwayat', label: 'Progres & Kehadiran', ikon: 'riwayat', peran: ['ortu'], izin: ['absensi.riwayat'] },
+    { id: 'materi', label: 'Materi', ikon: 'buku', peran: ['ortu'], izin: ['materi.lihat'] }
   ];
-  var BAWAH = { owner: ['beranda', 'pendaftaran', 'siswa', 'absensi'], admin: ['beranda', 'pendaftaran', 'siswa', 'absensi'], pelatih: ['hari-ini', 'jadwal-saya', 'materi', 'rekap-saya'], ortu: ['anak', 'jadwal-anak', 'riwayat'] };
-  var LABEL_BAWAH = { beranda: 'Beranda', pendaftaran: 'Daftar', siswa: 'Siswa', absensi: 'Absensi', 'hari-ini': 'Hari Ini', 'jadwal-saya': 'Jadwal', materi: 'Materi', 'rekap-saya': 'Rekap', anak: 'Anak', 'jadwal-anak': 'Jadwal', riwayat: 'Riwayat' };
+  var BAWAH = { owner: ['beranda', 'pendaftaran', 'siswa', 'absensi'], admin: ['beranda', 'pendaftaran', 'siswa', 'absensi'], pelatih: ['hari-ini', 'jadwal-saya', 'materi', 'rekap-saya'], ortu: ['anak', 'jadwal-anak', 'riwayat', 'materi'] };
+  var LABEL_BAWAH = { beranda: 'Beranda', pendaftaran: 'Daftar', siswa: 'Siswa', absensi: 'Absensi', 'hari-ini': 'Hari Ini', 'jadwal-saya': 'Jadwal', materi: 'Materi', 'rekap-saya': 'Rekap', anak: 'Anak', 'jadwal-anak': 'Jadwal', riwayat: 'Progres' };
   var BERANDA = { owner: 'beranda', admin: 'beranda', pelatih: 'hari-ini', ortu: 'anak' };
   var PUBLIK = { masuk: 1, daftar: 1, lunas: 1, dok: 1, cek: 1 };
   App.MENU = MENU;
@@ -166,7 +167,7 @@
       if (Sesi.punya('kas.lihat')) daftar.push(['kas.list', { bulan: UI2.bulanIni() }]);
       if (Sesi.punya('analitik.lihat')) daftar.push(['analitik.data', { bulan_ke: 6 }]);
     } else if (p === 'pelatih') { daftar.push(['dash.pelatih', {}], ['jadwal.list', {}], ['materi.list', {}]); }
-    else if (p === 'ortu') { daftar.push(['dash.ortu', {}]); }
+    else if (p === 'ortu') { daftar.push(['dash.ortu', {}]); if (Sesi.punya('materi.lihat')) daftar.push(['materi.list', {}]); }
     API.prefetch(daftar);
     if (p === 'ortu') pantauOrtu();
   }
@@ -401,7 +402,7 @@
   App.mulai = function () {
     if (API.mode === 'demo') { var pita = D.getElementById('demo-pita'); if (pita) pita.hidden = false; }
     amatiIsi();
-    var sv = D.getElementById('sb-versi'); if (sv && W.CONFIG && CONFIG.VERSI) sv.textContent = 'v' + CONFIG.VERSI;
+    var sv = D.getElementById('sb-versi'); if (sv) sv.textContent = 'v' + ((W.Inti && Inti.VERSI) || (W.CONFIG && CONFIG.VERSI) || '');   /* v1.4.1: versi kode, bukan isian config.js */
     Sesi.muat();
     MR.mulai({
       siapkan: function () {

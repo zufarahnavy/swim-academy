@@ -8,7 +8,7 @@
  * ===================================================================== */
 var Inti = (function () {
   'use strict';
-  var VERSI_APP = '1.4.0';
+  var VERSI_APP = '1.4.1';
 
   /* ---------- 1. Skema 28 sheet (PRD v1.1 + riwayat pengaturan + info kolam harian + wilayah v1.3) ---------- */
   var SKEMA = {
@@ -29,8 +29,9 @@ var Inti = (function () {
     Siswa: { id: 'siswa_id', prefix: 'SW', kolom: ['siswa_id', 'nama', 'kategori', 'tgl_lahir', 'jenis_kelamin', 'nama_ortu', 'kontak_ortu', 'email_ortu', 'catatan', 'data_tambahan', 'kode_akses', 'aktif', 'dibuat_at', 'usia_tahun', 'usia_bulan', 'usia_dicatat', 'riwayat_penyakit', 'takut_air', 'alergi_dingin', 'pernah_les'] },
     Paket_Aktif: { id: 'enr_id', prefix: 'ENR', kolom: ['enr_id', 'paket_id', 'coach_id', 'kolam_id', 'jam', 'tgl_mulai', 'tgl_kedaluwarsa', 'tipe', 'induk_enr_id', 'sesi_bawaan', 'sesi_total', 'sesi_terpakai', 'sesi_lebih', 'status', 'alasan_habis', 'habis_at', 'aturan_json', 'dibuat_oleh', 'dibuat_at', 'selesai_at', 'wilayah_id'], angka: ['sesi_bawaan', 'sesi_total', 'sesi_terpakai', 'sesi_lebih'] },
     Paket_Peserta: { id: 'pp_id', kolom: ['pp_id', 'enr_id', 'siswa_id', 'aktif'] },
-    Absensi_Sesi: { id: 'absen_id', prefix: 'ABS', kolom: ['absen_id', 'enr_id', 'pertemuan_ke', 'tanggal', 'coach_id', 'kategori_sesi', 'kolam_id', 'dihitung', 'sesi_lebih', 'dibuat_oleh', 'waktu_server', 'via_buka_kunci', 'status_rekam', 'koreksi_dari', 'catatan', 'wilayah_id', 'pengganti'], angka: ['pertemuan_ke'] },
-    Absensi_Peserta: { id: 'ap_id', kolom: ['ap_id', 'absen_id', 'siswa_id', 'status'] },
+    Absensi_Sesi: { id: 'absen_id', prefix: 'ABS', kolom: ['absen_id', 'enr_id', 'pertemuan_ke', 'tanggal', 'coach_id', 'kategori_sesi', 'kolam_id', 'dihitung', 'sesi_lebih', 'dibuat_oleh', 'waktu_server', 'via_buka_kunci', 'status_rekam', 'koreksi_dari', 'catatan', 'wilayah_id', 'pengganti', 'catatan_latihan'], angka: ['pertemuan_ke'] },
+    /* v1.4.1: catatan_latihan (sesi) & catatan (per anak) terlihat oleh orang tua; kolom catatan di Absensi_Sesi tetap internal (catatan lama & alasan koreksi) */
+    Absensi_Peserta: { id: 'ap_id', kolom: ['ap_id', 'absen_id', 'siswa_id', 'status', 'catatan'] },
     Info_Kolam: { id: 'info_id', prefix: 'IK', kolom: ['info_id', 'tanggal', 'kolam_id', 'level', 'pesan', 'aktif', 'dibuat_oleh', 'dibuat_at'] },
     Jadwal: { id: 'jadwal_id', prefix: 'JD', kolom: ['jadwal_id', 'coach_id', 'hari', 'jam_mulai', 'jam_selesai', 'enr_id', 'kolam_id', 'status_slot', 'catatan', 'aktif', 'fleksibel'], angka: ['hari'] },
     Buka_Kunci: { id: 'id', prefix: 'BK', kolom: ['id', 'coach_id', 'tanggal', 'alasan', 'dibuat_oleh', 'dibuat_at', 'berlaku_hingga'] },
@@ -40,7 +41,8 @@ var Inti = (function () {
     /* v1.4: invoice & kwitansi terbit (nomor tetap, kode cek untuk QR, kunci lihat untuk link orang tua) */
     Dokumen: { id: 'dok_id', prefix: 'DOK', kolom: ['dok_id', 'jenis', 'ref_id', 'nomor', 'kode_cek', 'kunci_lihat', 'data_json', 'status', 'dibuat_oleh', 'dibuat_at', 'alasan_tarik', 'berkas_id'] },
     Kategori_Kas: { id: 'kategori_id', prefix: 'KK', kolom: ['kategori_id', 'nama', 'tipe', 'aktif', 'sistem'] },
-    Materi: { id: 'materi_id', prefix: 'MT', kolom: ['materi_id', 'judul', 'kategori', 'jenis', 'link', 'drive_id', 'tag', 'deskripsi', 'aktif', 'dibuat_at'] },
+    /* v1.4.1: untuk = pelatih | ortu | semua (kosong = pelatih, perilaku lama) */
+    Materi: { id: 'materi_id', prefix: 'MT', kolom: ['materi_id', 'judul', 'kategori', 'jenis', 'link', 'drive_id', 'tag', 'deskripsi', 'aktif', 'dibuat_at', 'untuk'] },
     Form_Def: { id: 'form_id', prefix: 'FRM', kolom: ['form_id', 'versi', 'skema_json', 'status', 'updated_by', 'updated_at'], angka: ['versi'] },
     Link_Pendaftaran: { id: 'token', kolom: ['token', 'form_id', 'tipe', 'enr_id', 'kedaluwarsa', 'sekali_pakai', 'dipakai', 'catatan', 'dibuat_oleh', 'dibuat_at', 'reg_id', 'abadi', 'siswa_id', 'aktif'] },
     Pendaftaran_Masuk: { id: 'id', prefix: 'REG', kolom: ['id', 'token', 'tipe', 'enr_lama', 'form_versi', 'data_json', 'bukti_file_id', 'persetujuan_data_at', 'status', 'catatan', 'enr_baru', 'diverifikasi_oleh', 'diverifikasi_at', 'dibuat_at', 'wilayah_id', 'pembayaran_json', 'google_email'] },
@@ -99,6 +101,9 @@ var Inti = (function () {
     login: { slides: [], headline: 'Disiplin di air, percaya diri di daratan.', subjudul: 'Pantau jadwal, absensi, dan perkembangan latihan renang dalam satu tempat.', durasi: 5000 }
   };
   var LOGIN_MAKS_SLIDE = 6;
+  /* v1.4.1: sasaran materi latihan */
+  var MATERI_UNTUK = { pelatih: 'Pelatih saja', ortu: 'Orang tua saja', semua: 'Pelatih & orang tua' };
+  var CATATAN_SESI_MAKS = 500, CATATAN_ANAK_MAKS = 300;
 
   /* Katalog izin (PRD 3.4) + tambahan: analitik */
   var IZIN = [
@@ -113,7 +118,7 @@ var Inti = (function () {
     ['absensi.riwayat', 'Melihat sisa sesi dan riwayat kehadiran', 'Jadwal & Absensi', 'apo', 'apo'],
     ['absensi.atur_batas', 'Mengatur jam batas dan mengaktifkan/menonaktifkannya', 'Jadwal & Absensi', 'a', 'a'],
     ['absensi.buka_kunci', 'Membuka kunci absensi per pelatih dan tanggal', 'Jadwal & Absensi', 'a', 'a'],
-    ['materi.lihat', 'Mencari dan membuka materi', 'Materi', 'ap', 'ap'],
+    ['materi.lihat', 'Mencari dan membuka materi (Pelatih & Orang Tua hanya melihat materi yang ditujukan untuknya)', 'Materi', 'apo', 'apo'],
     ['materi.kelola', 'Mengunggah dan mengatur materi', 'Materi', 'a', ''],
     ['kas.lihat', 'Melihat transaksi dan ringkasan kas', 'Keuangan', 'a', 'a'],
     ['kas.input', 'Menginput transaksi', 'Keuangan', 'a', 'a'],
@@ -3822,8 +3827,8 @@ var Inti = (function () {
   function riwayatEnr(ctx, enrId) {
     var ap = kelompok(semua(ctx, 'Absensi_Peserta'), function (r) { return r.absen_id; }), sw = peta(ctx, 'Siswa'), co = peta(ctx, 'Pelatih'), kl = peta(ctx, 'Kolam');
     return urut(semua(ctx, 'Absensi_Sesi').filter(function (a) { return a.enr_id === enrId && a.status_rekam !== 'dikoreksi'; }), function (a) { return a.tanggal + a.waktu_server; }, true).map(function (a) {
-      return { absen_id: a.absen_id, pertemuan_ke: num(a.pertemuan_ke), tanggal: a.tanggal, pelatih: (co[a.coach_id] || {}).nama || '-', pengganti: s(a.pengganti), kolam: (kl[a.kolam_id] || {}).nama_resmi || '-', kategori: a.kategori_sesi, dihitung: a.dihitung === 'Y', sesi_lebih: a.sesi_lebih === 'Y', via_buka_kunci: a.via_buka_kunci === 'Y', catatan: a.catatan, waktu_server: a.waktu_server, koreksi: !!a.koreksi_dari,
-        peserta: (ap[a.absen_id] || []).map(function (p) { return { siswa_id: p.siswa_id, nama: (sw[p.siswa_id] || {}).nama || p.siswa_id, status: p.status }; }) };
+      return { absen_id: a.absen_id, pertemuan_ke: num(a.pertemuan_ke), tanggal: a.tanggal, pelatih: (co[a.coach_id] || {}).nama || '-', pengganti: s(a.pengganti), kolam: (kl[a.kolam_id] || {}).nama_resmi || '-', kategori: a.kategori_sesi, dihitung: a.dihitung === 'Y', sesi_lebih: a.sesi_lebih === 'Y', via_buka_kunci: a.via_buka_kunci === 'Y', catatan: a.catatan, catatan_latihan: s(a.catatan_latihan), waktu_server: a.waktu_server, koreksi: !!a.koreksi_dari,
+        peserta: (ap[a.absen_id] || []).map(function (p) { return { siswa_id: p.siswa_id, nama: (sw[p.siswa_id] || {}).nama || p.siswa_id, status: p.status, catatan: s(p.catatan) }; }) };
     });
   }
   function svcSiswaDetail(ctx, d) {
@@ -4377,8 +4382,8 @@ var Inti = (function () {
   function ringkasAbsen(ctx, a) {
     if (!a) return null;
     var sw = peta(ctx, 'Siswa');
-    return { absen_id: a.absen_id, pertemuan_ke: num(a.pertemuan_ke), dihitung: a.dihitung === 'Y', sesi_lebih: a.sesi_lebih === 'Y', waktu_server: a.waktu_server, via_buka_kunci: a.via_buka_kunci === 'Y', oleh: namaPengguna(ctx, a.dibuat_oleh), koreksi: !!a.koreksi_dari, pengganti: s(a.pengganti), catatan: s(a.catatan),
-      peserta: semua(ctx, 'Absensi_Peserta').filter(function (p) { return p.absen_id === a.absen_id; }).map(function (p) { return { siswa_id: p.siswa_id, nama: (sw[p.siswa_id] || {}).nama || p.siswa_id, status: p.status }; }) };
+    return { absen_id: a.absen_id, pertemuan_ke: num(a.pertemuan_ke), dihitung: a.dihitung === 'Y', sesi_lebih: a.sesi_lebih === 'Y', waktu_server: a.waktu_server, via_buka_kunci: a.via_buka_kunci === 'Y', oleh: namaPengguna(ctx, a.dibuat_oleh), koreksi: !!a.koreksi_dari, pengganti: s(a.pengganti), catatan: s(a.catatan), catatan_latihan: s(a.catatan_latihan),
+      peserta: semua(ctx, 'Absensi_Peserta').filter(function (p) { return p.absen_id === a.absen_id; }).map(function (p) { return { siswa_id: p.siswa_id, nama: (sw[p.siswa_id] || {}).nama || p.siswa_id, status: p.status, catatan: s(p.catatan) }; }) };
   }
   function sesiTanggal(ctx, tanggal, coachFilter) {
     var hari = hariKe(tanggal), hasil = [], sudah = {};
@@ -4437,8 +4442,8 @@ var Inti = (function () {
     var a = aturan(ctx), lebih = false;
     /* v1.3: paket HABIS (sesi penuh atau lewat masa berlaku) selalu ditolak sampai orang tua memperpanjang */
     if (e.status === 'HABIS') throw Gagal('Paket sudah HABIS (' + (e.alasan_habis === 'kedaluwarsa' ? 'lewat masa berlaku ' + tglIndo(e.tgl_kedaluwarsa) : (e.alasan_habis || 'sesi penuh')) + '). Absensi ditolak — minta orang tua memperpanjang paket.', 'HABIS');
-    var peserta = pesertaDari(ctx, e.enr_id), input = {}, f = {};
-    (d.peserta || []).forEach(function (p) { input[p.siswa_id] = p.status; });
+    var peserta = pesertaDari(ctx, e.enr_id), input = {}, catAnak = {}, f = {};
+    (d.peserta || []).forEach(function (p) { input[p.siswa_id] = p.status; catAnak[p.siswa_id] = s(p.catatan).slice(0, CATATAN_ANAK_MAKS); });
     peserta.forEach(function (p) { if (STATUS_HADIR.indexOf(input[p.siswa_id]) < 0) f['p_' + p.siswa_id] = 'Pilih status ' + p.nama; });
     if (Object.keys(f).length) throw Gagal('Tandai status setiap peserta.', 'VALIDATION', f);
     var dihitung = peserta.some(function (p) { return a.status_dihitung.indexOf(input[p.siswa_id]) >= 0; });
@@ -4446,14 +4451,32 @@ var Inti = (function () {
     /* Inval: honor & absensi tetap atas nama pelatih pemegang paket; nama pengganti hanya catatan */
     var row = { absen_id: idBaru(ctx, 'Absensi_Sesi'), enr_id: e.enr_id, pertemuan_ke: absensiAktifEnr(ctx, e.enr_id).length + 1, tanggal: tanggal, coach_id: e.coach_id, kategori_sesi: kategoriSesi(p), kolam_id: e.kolam_id,
       dihitung: dihitung ? 'Y' : 'T', sesi_lebih: lebih && dihitung ? 'Y' : 'T', dibuat_oleh: oleh(ctx), waktu_server: kini(ctx), via_buka_kunci: b.via_buka_kunci ? 'Y' : 'T', status_rekam: 'aktif', koreksi_dari: '', catatan: s(d.catatan).slice(0, 200),
-      wilayah_id: s(e.wilayah_id) || wilayahKolam(ctx, e.kolam_id), pengganti: s(d.pengganti).slice(0, 80) };
+      wilayah_id: s(e.wilayah_id) || wilayahKolam(ctx, e.kolam_id), pengganti: s(d.pengganti).slice(0, 80), catatan_latihan: s(d.catatan_latihan).slice(0, CATATAN_SESI_MAKS) };
     tambah(ctx, 'Absensi_Sesi', [row]);
-    tambah(ctx, 'Absensi_Peserta', peserta.map(function (x) { return { ap_id: row.absen_id + ':' + x.siswa_id, absen_id: row.absen_id, siswa_id: x.siswa_id, status: input[x.siswa_id] }; }));
+    tambah(ctx, 'Absensi_Peserta', peserta.map(function (x) { return { ap_id: row.absen_id + ':' + x.siswa_id, absen_id: row.absen_id, siswa_id: x.siswa_id, status: input[x.siswa_id], catatan: catAnak[x.siswa_id] || '' }; }));
     /* v1.4: pertemuan usai → record honor otomatis (Siap bayar / Menunggu verifikasi) */
     var honor = buatHonorSesi(ctx, row);
     e = hitungUlangEnr(ctx, e.enr_id);
     var r = ringkasEnr(ctx, e);
     return { absen: ringkasAbsen(ctx, cari(ctx, 'Absensi_Sesi', row.absen_id)), enr: r, dihitung: dihitung, sesi_lebih: lebih, honor: honor ? { honor_id: honor.honor_id, status: honor.status } : null };
+  }
+  /* v1.4.1: ubah catatan latihan untuk orang tua tanpa mengoreksi status — tidak menyentuh sesi, paket, maupun honor */
+  function svcAbsensiCatatan(ctx, d) {
+    var a = wajibAda(ctx, 'Absensi_Sesi', d.absen_id, 'Absensi');
+    if (a.status_rekam === 'dikoreksi') throw Gagal('Data ini sudah dikoreksi. Muat ulang halaman.');
+    var e = wajibAda(ctx, 'Paket_Aktif', a.enr_id, 'Paket');
+    if (!punya(ctx, 'absensi.koreksi')) { wajibIzin(ctx, 'absensi.input'); wajibEnrSendiri(ctx, e); }
+    var lama = ringkasAbsen(ctx, a), ubahAp = [], input = {};
+    (d.peserta || []).forEach(function (p) { if (p && p.catatan !== undefined) input[p.siswa_id] = s(p.catatan).slice(0, CATATAN_ANAK_MAKS); });
+    semua(ctx, 'Absensi_Peserta').forEach(function (p) { if (p.absen_id === a.absen_id && input[p.siswa_id] !== undefined && input[p.siswa_id] !== s(p.catatan)) ubahAp.push({ ap_id: p.ap_id, catatan: input[p.siswa_id] }); });
+    var sesi = d.catatan_latihan !== undefined ? s(d.catatan_latihan).slice(0, CATATAN_SESI_MAKS) : s(a.catatan_latihan), sesiBeda = sesi !== s(a.catatan_latihan);
+    if (!sesiBeda && !ubahAp.length) return { absen: lama, berubah: false };
+    if (sesiBeda) ubah(ctx, 'Absensi_Sesi', [{ absen_id: a.absen_id, catatan_latihan: sesi }]);
+    if (ubahAp.length) ubah(ctx, 'Absensi_Peserta', ubahAp);
+    var baru = ringkasAbsen(ctx, cari(ctx, 'Absensi_Sesi', a.absen_id));
+    function teks(r) { return [r.catatan_latihan ? 'Sesi: ' + r.catatan_latihan : ''].concat(r.peserta.filter(function (p) { return p.catatan; }).map(function (p) { return p.nama + ': ' + p.catatan; })).filter(Boolean).join(' | ') || '(kosong)'; }
+    audit(ctx, 'CATATAN_LATIHAN', 'Absensi:' + a.absen_id + ' (' + a.tanggal + ')', teks(lama), teks(baru));
+    return { absen: baru, berubah: true };
   }
   function svcAbsensiKoreksi(ctx, d) {
     var a0 = wajibAda(ctx, 'Absensi_Sesi', d.absen_id, 'Absensi');
@@ -4464,11 +4487,13 @@ var Inti = (function () {
       if (!b.boleh) throw Gagal('Batas waktu sudah lewat. Koreksi hanya oleh Admin atau Owner dengan alasan.', 'LOCKED');
     } else if (!b.boleh && s(d.alasan).length < 5) throw Gagal('Alasan koreksi wajib diisi (min. 5 karakter).', 'VALIDATION', { alasan: 'Wajib diisi' });
     wajibBulanTerbuka(ctx, a0.tanggal, d.alasan);
-    var lamaRingkas = ringkasAbsen(ctx, a0), a = aturan(ctx), baru = null, peserta = null, input = {}, dihitung = false;
+    var lamaRingkas = ringkasAbsen(ctx, a0), a = aturan(ctx), baru = null, peserta = null, input = {}, dihitung = false, catAnak = {};
+    /* v1.4.1: catatan latihan (sesi & per anak) ikut pindah ke baris koreksi; boleh diganti bila dikirim */
+    lamaRingkas.peserta.forEach(function (p) { catAnak[p.siswa_id] = p.catatan; });
     /* v1.4: validasi dulu, baru menulis — supaya data lama tidak terlanjur ditandai "dikoreksi" saat isian salah */
     if (!d.hapus) {
       peserta = pesertaDari(ctx, e.enr_id); var f = {};
-      (d.peserta || []).forEach(function (p) { input[p.siswa_id] = p.status; });
+      (d.peserta || []).forEach(function (p) { input[p.siswa_id] = p.status; if (p.catatan !== undefined) catAnak[p.siswa_id] = s(p.catatan).slice(0, CATATAN_ANAK_MAKS); });
       peserta.forEach(function (p) { if (STATUS_HADIR.indexOf(input[p.siswa_id]) < 0) f['p_' + p.siswa_id] = 'Pilih status'; });
       if (Object.keys(f).length) throw Gagal('Tandai status setiap peserta.', 'VALIDATION', f);
       dihitung = peserta.some(function (p) { return a.status_dihitung.indexOf(input[p.siswa_id]) >= 0; });
@@ -4479,8 +4504,9 @@ var Inti = (function () {
       baru = salin(a0); baru.absen_id = idBaru(ctx, 'Absensi_Sesi'); baru.dihitung = dihitung ? 'Y' : 'T'; baru.sesi_lebih = a0.sesi_lebih === 'Y' && dihitung ? 'Y' : 'T';
       baru.dibuat_oleh = oleh(ctx); baru.waktu_server = kini(ctx); baru.status_rekam = 'aktif'; baru.koreksi_dari = a0.absen_id; baru.catatan = s(d.alasan).slice(0, 200);
       if (d.pengganti !== undefined) baru.pengganti = s(d.pengganti).slice(0, 80);
+      baru.catatan_latihan = d.catatan_latihan !== undefined ? s(d.catatan_latihan).slice(0, CATATAN_SESI_MAKS) : s(a0.catatan_latihan);
       tambah(ctx, 'Absensi_Sesi', [baru]);
-      tambah(ctx, 'Absensi_Peserta', peserta.map(function (x) { return { ap_id: baru.absen_id + ':' + x.siswa_id, absen_id: baru.absen_id, siswa_id: x.siswa_id, status: input[x.siswa_id] }; }));
+      tambah(ctx, 'Absensi_Peserta', peserta.map(function (x) { return { ap_id: baru.absen_id + ':' + x.siswa_id, absen_id: baru.absen_id, siswa_id: x.siswa_id, status: input[x.siswa_id], catatan: catAnak[x.siswa_id] || '' }; }));
     }
     honorSetelahKoreksi(ctx, h0, baru);
     var e2 = hitungUlangEnr(ctx, e.enr_id);
@@ -4820,14 +4846,24 @@ var Inti = (function () {
   }
 
   /* ---------- 15. Materi latihan ---------- */
+  /* v1.4.1: sasaran materi. Kosong = pelatih (perilaku lama). Owner/Admin melihat semua; Pelatih & Orang Tua hanya yang ditujukan untuknya. */
+  function untukMateri(m) { var u = s(m && m.untuk); return MATERI_UNTUK[u] ? u : 'pelatih'; }
+  function materiTerlihat(ctx, m) {
+    var p = ctx.me ? ctx.me.peran : '';
+    if (p === 'owner' || p === 'admin') return true;
+    var u = untukMateri(m); return u === 'semua' || u === p;
+  }
   function svcMateriList(ctx, d) {
     var kelola = punya(ctx, 'materi.kelola'), q = s(d.q).toLowerCase();
-    var rows = semua(ctx, 'Materi').filter(function (m) { return (kelola || m.aktif !== 'T') && (!d.kategori || m.kategori === d.kategori) && (!d.jenis || m.jenis === d.jenis) && (!q || (m.judul + ' ' + m.tag + ' ' + m.deskripsi).toLowerCase().indexOf(q) >= 0); });
-    return { rows: urut(rows, function (m) { return m.dibuat_at; }, true).map(function (m) { var o = salin(m); o.url = m.drive_id ? ctx.env.urlBerkas(m.drive_id, true) : m.link; return o; }), kategori: unik(semua(ctx, 'Materi').map(function (m) { return m.kategori; }).filter(Boolean)), kelola: kelola };
+    var boleh = semua(ctx, 'Materi').filter(function (m) { return materiTerlihat(ctx, m) && (kelola || m.aktif !== 'T'); });
+    var rows = boleh.filter(function (m) { return (!d.kategori || m.kategori === d.kategori) && (!d.jenis || m.jenis === d.jenis) && (!d.untuk || untukMateri(m) === d.untuk) && (!q || (m.judul + ' ' + m.tag + ' ' + m.deskripsi).toLowerCase().indexOf(q) >= 0); });
+    return { rows: urut(rows, function (m) { return m.dibuat_at; }, true).map(function (m) { var o = salin(m); o.untuk = untukMateri(m); o.url = m.drive_id ? ctx.env.urlBerkas(m.drive_id, true) : m.link; return o; }),
+      kategori: unik(boleh.map(function (m) { return m.kategori; }).filter(Boolean)), kelola: kelola, untuk_label: MATERI_UNTUK };
   }
   function svcMateriSimpan(ctx, d) {
     var x = d.materi || {}, lama = x.materi_id ? wajibAda(ctx, 'Materi', x.materi_id, 'Materi') : null, f = {};
     var o = { judul: s(x.judul).slice(0, 120), kategori: s(x.kategori).slice(0, 40) || 'Umum', jenis: ['PDF', 'Video', 'Gambar', 'Teks'].indexOf(x.jenis) >= 0 ? x.jenis : 'Teks', link: s(x.link).slice(0, 500), tag: s(x.tag).slice(0, 120), deskripsi: s(x.deskripsi).slice(0, 2000), aktif: x.aktif === 'T' ? 'T' : 'Y' };
+    o.untuk = MATERI_UNTUK[s(x.untuk)] ? s(x.untuk) : (lama ? untukMateri(lama) : 'pelatih');
     if (!o.judul) f.judul = 'Wajib diisi';
     if (o.link && !/^https:\/\//i.test(o.link)) f.link = 'Harus diawali https://';
     if (d.berkas && d.berkas.base64) {
@@ -4838,7 +4874,8 @@ var Inti = (function () {
     if (Object.keys(f).length) throw Gagal('Periksa kembali materi.', 'VALIDATION', f);
     if (d.berkas && d.berkas.base64) o.drive_id = ctx.env.simpanBerkas({ nama: s(d.berkas.nama) || 'materi', mime: d.berkas.mime, base64: d.berkas.base64, folder: 'Materi' }).id;
     if (lama) { o.materi_id = lama.materi_id; ubah(ctx, 'Materi', [o]); } else { o.materi_id = idBaru(ctx, 'Materi'); o.dibuat_at = kini(ctx); o.drive_id = o.drive_id || ''; tambah(ctx, 'Materi', [o]); }
-    return { materi_id: o.materi_id };
+    if (lama && untukMateri(lama) !== o.untuk) audit(ctx, 'MATERI_SASARAN', 'Materi:' + o.materi_id, MATERI_UNTUK[untukMateri(lama)], MATERI_UNTUK[o.untuk]);
+    return { materi_id: o.materi_id, untuk: o.untuk };
   }
 
   /* ---------- 16. Laporan PDF (GAS HTML → PDF; demo: cetak dari browser) ---------- */
@@ -4871,7 +4908,7 @@ var Inti = (function () {
   }
 
   /* ---------- 17. Dashboard per peran ---------- */
-  function versiData(ctx) { return ctx.env.versiTabel ? ctx.env.versiTabel(['Paket_Aktif', 'Absensi_Sesi', 'Jadwal', 'Siswa', 'Pengaturan', 'Info_Kolam']) : String(ctx.now); }
+  function versiData(ctx) { return ctx.env.versiTabel ? ctx.env.versiTabel(['Paket_Aktif', 'Absensi_Sesi', 'Absensi_Peserta', 'Jadwal', 'Siswa', 'Pengaturan', 'Info_Kolam', 'Materi']) : String(ctx.now); }
   function aktivitasTerbaru(ctx, maks) {
     var a = [], sw = peta(ctx, 'Siswa'), co = peta(ctx, 'Pelatih'), kk = peta(ctx, 'Kategori_Kas'), ap = kelompok(semua(ctx, 'Absensi_Peserta'), function (p) { return p.absen_id; });
     urut(semua(ctx, 'Absensi_Sesi'), function (x) { return x.waktu_server; }, true).slice(0, 12).forEach(function (x) {
@@ -4925,7 +4962,13 @@ var Inti = (function () {
     return { nama: ctx.me.nama, hariIni: ctx.hariIni, sesi: sesi, besok: besok.length, info_kolam: infoKolamUntuk(ctx, ctx.hariIni, null), batas: infoBatas(ctx, ctx.hariIni, ctx.me.coach_id), sesi_bulan_ini: dihitung,
       belum_kemarin: kunciKemarin.map(function (x) { return { enr_id: x.enr_id, peserta: x.enr.peserta.map(function (p) { return p.nama; }).join(' & '), batas: x.batas }; }),
       aturan: { status_dihitung: aturan(ctx).status_dihitung, absensi_paket_habis: aturan(ctx).absensi_paket_habis },
-      materi: punya(ctx, 'materi.lihat') ? urut(aktif(semua(ctx, 'Materi')), function (m) { return m.dibuat_at; }, true).slice(0, 4).map(function (m) { return { materi_id: m.materi_id, judul: m.judul, jenis: m.jenis, kategori: m.kategori }; }) : [] };
+      materi: materiTerbaru(ctx, 4) };
+  }
+  /* v1.4.1: materi terbaru sesuai sasaran peran yang membuka */
+  function materiTerbaru(ctx, n) {
+    if (!punya(ctx, 'materi.lihat')) return [];
+    return urut(aktif(semua(ctx, 'Materi')).filter(function (m) { return materiTerlihat(ctx, m); }), function (m) { return m.dibuat_at; }, true).slice(0, n)
+      .map(function (m) { return { materi_id: m.materi_id, judul: m.judul, jenis: m.jenis, kategori: m.kategori }; });
   }
   function svcDashOrtu(ctx) {
     if (ctx.me.peran !== 'ortu') throw Gagal('Portal ini khusus orang tua.', 'FORBIDDEN');
@@ -4937,10 +4980,11 @@ var Inti = (function () {
       anak.push({ siswa_id: sid, nama: sw.nama, kategori: sw.kategori, usia: usia(sw.tgl_lahir, ctx.hariIni), kode_akses: sw.kode_akses, paket: r, berikutnya: nxt[0] || null });
       nxt.slice(0, 6).forEach(function (x) { x.siswa = sw.nama; x.kategori = r ? r.kategori : ''; jadwal.push(x); });
       (pesertaPeta(ctx).siswa[sid] || []).forEach(function (enrId) {
-        riwayatEnr(ctx, enrId).forEach(function (a) { var me = a.peserta.filter(function (p) { return p.siswa_id === sid; })[0]; if (me) riwayat.push({ siswa: sw.nama, tanggal: a.tanggal, pertemuan_ke: a.pertemuan_ke, pelatih: a.pelatih, kolam: a.kolam, kategori: a.kategori, status: me.status, dihitung: a.dihitung }); });
+        var e0 = ringkasEnr(ctx, cari(ctx, 'Paket_Aktif', enrId));
+        riwayatEnr(ctx, enrId).forEach(function (a) { var me = a.peserta.filter(function (p) { return p.siswa_id === sid; })[0]; if (me) riwayat.push({ siswa_id: sid, siswa: sw.nama, absen_id: a.absen_id, tanggal: a.tanggal, pertemuan_ke: a.pertemuan_ke, pelatih: a.pelatih, pengganti: a.pengganti || '', kolam: a.kolam, kategori: a.kategori, status: me.status, dihitung: a.dihitung, sesi_total: e0 ? num(e0.sesi_total) : 0, paket: e0 ? e0.paket : '', catatan_sesi: a.catatan_latihan || '', catatan_anak: me.catatan || '', waktu: a.waktu_server }); });
       });
     });
-    return { nama: ctx.me.nama, anak: anak, jadwal: urut(jadwal, function (x) { return x.tanggal + x.jam_mulai; }), riwayat: urut(riwayat, function (x) { return x.tanggal; }, true).slice(0, 80),
+    return { nama: ctx.me.nama, anak: anak, jadwal: urut(jadwal, function (x) { return x.tanggal + x.jam_mulai; }), riwayat: urut(riwayat, function (x) { return x.tanggal + (x.waktu || ''); }, true).slice(0, 120), materi: materiTerbaru(ctx, 3),
       kontak_admin: id.kontak_admin, nama_app: id.nama_app, versi: versiData(ctx), info_kolam: infoKolamUntuk(ctx, ctx.hariIni, Object.keys(kolamAnak)) };
   }
   function svcOrtuVersi(ctx) { return { versi: versiData(ctx) }; }
@@ -5690,6 +5734,7 @@ var Inti = (function () {
     'absensi.hari': { fn: svcAbsensiHari, peran: ['owner', 'admin', 'pelatih'] },
     'absensi.simpan': { fn: svcAbsensiSimpan, izin: ['absensi.input'], tulis: true },
     'absensi.koreksi': { fn: svcAbsensiKoreksi, izin: ['absensi.koreksi', 'absensi.input'], tulis: true },
+    'absensi.catatan': { fn: svcAbsensiCatatan, izin: ['absensi.koreksi', 'absensi.input'], tulis: true },
     'absensi.riwayat': { fn: svcAbsensiRiwayat, izin: ['absensi.riwayat'] },
     'absensi.aturBatas': { fn: svcAturBatas, izin: ['absensi.atur_batas'], tulis: true },
     'absensi.bukaKunci': { fn: svcBukaKunci, izin: ['absensi.buka_kunci'], tulis: true },
@@ -5850,12 +5895,14 @@ var Inti = (function () {
       /* v1.2: input manual tidak boleh memakai kategori otomatis → pastikan ada kategori Pemasukan manual */
       if (!semua(ctx, 'Kategori_Kas').some(function (k) { return k.tipe === 'Pemasukan' && k.sistem !== 'Y'; })) { tambah(ctx, 'Kategori_Kas', [{ kategori_id: idBaru(ctx, 'Kategori_Kas'), nama: 'Pemasukan Lain', tipe: 'Pemasukan', aktif: 'Y', sistem: 'T' }]); log.push('+ Kategori_Kas Pemasukan Lain'); }
       /* Izin baru di versi ini (mis. v1.4: honor.bayar, honor.atur, dokumen.atur) diberi nilai bawaan tanpa mengubah izin lama */
-      var adaIzin = {}; semua(ctx, 'Hak_Akses').forEach(function (r) { adaIzin[r.izin] = 1; });
-      var izinBaru = semua(ctx, 'Hak_Akses').length ? IZIN.filter(function (i) { return !adaIzin[i.k] && i.boleh.length; }) : [];
-      if (izinBaru.length) {
-        var mm = salin(matriks(ctx)); izinBaru.forEach(function (i) { i.bawaan.forEach(function (p) { (mm[p] = mm[p] || {})[i.k] = true; }); });
-        tulisMatriks(ctx, mm, 'Izin baru: ' + izinBaru.map(function (i) { return i.k; }).join(', '));
-        log.push('+ izin baru (nilai bawaan): ' + izinBaru.map(function (i) { return i.k; }).join(', '));
+      /* v1.4.1: dicek per pasangan peran:izin, jadi izin lama yang kini boleh untuk peran baru (materi.lihat → Orang Tua) juga ikut */
+      var adaPas = {}; semua(ctx, 'Hak_Akses').forEach(function (r) { adaPas[r.peran + ':' + r.izin] = 1; });
+      var pasBaru = []; if (semua(ctx, 'Hak_Akses').length) IZIN.forEach(function (i) { i.boleh.forEach(function (p) { if (!adaPas[p + ':' + i.k]) pasBaru.push({ p: p, i: i }); }); });
+      if (pasBaru.length) {
+        var mm = salin(matriks(ctx)), teksPas = pasBaru.map(function (x) { return NAMA_PERAN[x.p] + ' · ' + x.i.k; }).join(', ');
+        pasBaru.forEach(function (x) { if (x.i.bawaan.indexOf(x.p) >= 0) (mm[x.p] = mm[x.p] || {})[x.i.k] = true; });
+        tulisMatriks(ctx, mm, 'Izin baru: ' + teksPas);
+        log.push('+ izin baru (nilai bawaan): ' + teksPas);
       }
       if (!semua(ctx, 'Hak_Akses').length) { var m = { admin: {}, pelatih: {}, ortu: {} }; IZIN.forEach(function (i) { i.bawaan.forEach(function (p) { m[p][i.k] = true; }); }); tulisMatriks(ctx, m, 'Matriks bawaan'); log.push('+ Hak_Akses bawaan'); }
       if (!semua(ctx, 'Aturan_Bisnis').length) { tambah(ctx, 'Aturan_Bisnis', Object.keys(ATURAN_BAWAAN).map(function (k) { return { key: k, value: JSON.stringify(ATURAN_BAWAAN[k]), versi: 1, updated_by: 'sistem', updated_at: kini(ctx) }; })); log.push('+ Aturan_Bisnis bawaan'); }
@@ -5885,7 +5932,7 @@ var Inti = (function () {
     TEMA_BAWAAN: TEMA_BAWAAN, ATURAN_BAWAAN: ATURAN_BAWAAN, WARNA_KATEGORI: WARNA_KATEGORI, NAMA_HARI: NAMA_HARI, NAMA_BULAN: NAMA_BULAN, RUTE: Object.keys(RUTE),
     TIPE_AIR: TIPE_AIR, TAKUT_AIR: TAKUT_AIR, CATATAN_IZIN: CATATAN_IZIN, KATALOG: KATALOG, REKENING_BAWAAN: REKENING_BAWAAN,
     dokumen: { html: htmlDokumen, contoh: contohDokumen, kop: kopDari, terbilang: terbilangRupiah, BAWAAN: DOKUMEN_BAWAAN, KUNCI: KUNCI_DOK, LABEL: LABEL_DOK, pindai: pindaiPlaceholder, ubah: ubahNilai, cekKunci: cekKunciTemplate },
-    qrDataUrl: qrDataUrl, KLASIFIKASI_BAWAAN: KLASIFIKASI_BAWAAN, DIMENSI: DIMENSI,
+    qrDataUrl: qrDataUrl, KLASIFIKASI_BAWAAN: KLASIFIKASI_BAWAAN, DIMENSI: DIMENSI, MATERI_UNTUK: MATERI_UNTUK, CATATAN_SESI_MAKS: CATATAN_SESI_MAKS, CATATAN_ANAK_MAKS: CATATAN_ANAK_MAKS,
     jalankan: jalankan, setupAwal: setupAwal, tugasHarian: tugasHarian, snapshotPublikEnv: snapshotPublikEnv,
     hashRahasia: function (env, r, salt) { return hashRahasia({ env: env }, r, salt); },
     util: { tglWIB: tglWIB, waktuWIB: waktuWIB, msWIB: msWIB, msDariWaktu: msDariWaktu, geserTgl: geserTgl, hariKe: hariKe, geserBulan: geserBulan, bulanDari: bulanDari, rupiah: rupiah, tglIndo: tglIndo, namaBulan: namaBulan,

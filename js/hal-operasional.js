@@ -13,7 +13,8 @@
     var habis = r.status === 'HABIS', tolak = habis && !koreksi;   /* v1.3: paket HABIS selalu ditolak sampai diperpanjang */
     var pilihan = {}; (a ? a.peserta : r.peserta.map(function (p) { return { siswa_id: p.siswa_id, status: '' }; })).forEach(function (p) { pilihan[p.siswa_id] = p.status; });
     if (o.awal) Object.keys(o.awal).forEach(function (k) { pilihan[k] = o.awal[k]; });
-    var dihitungTeks = aturan.status_dihitung.join(' & ');
+    var dihitungTeks = aturan.status_dihitung.join(' & '), banyak = r.peserta.length > 1, catAnak = {};
+    if (a) a.peserta.forEach(function (p) { catAnak[p.siswa_id] = p.catatan || ''; });
     var m = MR.UI.modal({ judul: (koreksi ? 'Koreksi absensi · ' : '') + nama, sub: e(x.jam_mulai ? x.jam_mulai + '–' + x.jam_selesai + ' · ' : x.fleksibel ? 'Jam fleksibel · ' : '') + e(r.paket) + ' · ' + e(F.tglHari(b.tanggal)), isi:
       '<div class="baris bungkus" style="gap:6px">' + UI2.lencana(r.kategori) + UI2.sisaChip(r) + '<span class="kecil redup">' + ik('pin', 'k') + ' ' + e(r.kolam) + (r.tipe_air ? ' · ' + e(r.tipe_air) : '') + '</span></div>' +
       '<div class="mt12">' + UI2.progres(r, { label: 'Sesi terpakai sebelum disimpan' }) + '</div>' +
@@ -23,13 +24,15 @@
         var sh = p.kesehatan || {}, tanda = [sh.takut_air && sh.takut_air !== 'Tidak' ? sh.takut_air : '', sh.alergi_dingin === 'Ya' ? 'Alergi dingin' : '', sh.riwayat_penyakit && !/^(tidak|tidak ada|-)$/i.test(sh.riwayat_penyakit.trim()) ? sh.riwayat_penyakit : '', sh.pernah_les === 'Tidak' ? 'Belum pernah les' : ''].filter(Boolean);
         return '<div class="peserta-absen" data-sid="' + e(p.siswa_id) + '"><div class="baris">' + UI2.avatar(p.nama, 'kecil') + '<span class="tumpuk tumbuh" style="min-width:0"><b class="kecil">' + e(p.nama) + '</b>' + (tanda.length ? '<span class="kecil teks-warn">' + ik('segitiga', 'k') + ' ' + e(tanda.join(' · ')) + '</span>' : '') + '</span><span class="kecil redup">' + e([p.kategori, p.usia].filter(Boolean).join(' · ')) + '</span></div>' +
           '<div class="status-pilih" role="radiogroup" aria-label="Status ' + e(p.nama) + '">' + ['Hadir', 'Izin', 'Hangus'].map(function (sx) { return '<button type="button" role="radio" data-st="' + sx + '" class="' + (pilihan[p.siswa_id] === sx ? 'on-' + sx : '') + '" aria-checked="' + (pilihan[p.siswa_id] === sx) + '"' + (tolak ? ' disabled' : '') + '>' + ik(sx === 'Hadir' ? 'cek' : sx === 'Izin' ? 'info' : 'x', 'k') + sx + '</button>'; }).join('') + '</div>' +
-          '<div class="fld" data-k="p_' + e(p.siswa_id) + '"><span class="galat"></span></div></div>';
+          '<div class="fld" data-k="p_' + e(p.siswa_id) + '"><span class="galat"></span></div>' + (banyak ? W.isianCatatanAnak(p, catAnak[p.siswa_id]) : '') + '</div>';
       }).join('') + '</div>' +
       '<div class="info-aturan mt12">' + ik('info') + '<span><b>' + e(dihitungTeks) + '</b> memotong sisa sesi/pertemuan. Bila semua Izin, sesi & honor tidak dihitung. Couple/Kelas: satu pertemuan dipotong sekali.</span></div>' +
       '<div class="peringatan warn mt8">' + ik('jam') + '<div><b>Aturan izin</b>' + e(aturan.catatan_izin || Inti.CATATAN_IZIN) + '</div></div>' +
-      (koreksi && o.wajibAlasan ? UI2.fld({ k: 'alasan', label: 'Alasan koreksi (wajib setelah batas waktu)', tipe: 'area', baris: 2, wajib: true }) : koreksi ? UI2.fld({ k: 'alasan', label: 'Alasan koreksi (opsional)', tipe: 'area', baris: 2 }) : UI2.fld({ k: 'pengganti', label: 'Pelatih pengganti / inval (opsional)', ph: 'Nama pelatih yang menggantikan', bantu: 'Absensi & honor tetap atas nama pelatih pemegang paket.' }) + UI2.fld({ k: 'catatan', label: 'Catatan sesi (opsional)', ph: 'mis. latihan gaya bebas 25 m', tipe: 'text' })),
+      (koreksi && o.wajibAlasan ? UI2.fld({ k: 'alasan', label: 'Alasan koreksi (wajib setelah batas waktu)', tipe: 'area', baris: 2, wajib: true, bantu: 'Internal — tidak terlihat oleh orang tua.' }) : koreksi ? UI2.fld({ k: 'alasan', label: 'Alasan koreksi (opsional)', tipe: 'area', baris: 2, bantu: 'Internal — tidak terlihat oleh orang tua.' }) : UI2.fld({ k: 'pengganti', label: 'Pelatih pengganti / inval (opsional)', ph: 'Nama pelatih yang menggantikan', bantu: 'Absensi & honor tetap atas nama pelatih pemegang paket.' })) +
+      W.isianCatatanSesi(a ? a.catatan_latihan : '', banyak),
       kaki: (koreksi && o.bolehHapus ? '<button type="button" class="btn bahaya" data-x="hapus">' + ik('sampah', 'k') + 'Batalkan absensi</button>' : '<button type="button" class="btn" data-tutup>Batal</button>') +
         '<button type="button" class="btn primer" data-x="simpan"' + (tolak ? ' disabled' : '') + '>' + ik('cekBulat', 'k') + (koreksi ? 'Simpan koreksi' : 'Simpan absensi') + '</button>' });
+    W.hidupkanCatatan(m);
     m.on('click', '[data-st]', function (t) {
       var w = t.closest('[data-sid]'), sid = w.dataset.sid; pilihan[sid] = t.dataset.st;
       MR.qsa('[data-st]', w).forEach(function (bt) { var on = bt === t; bt.className = on ? 'on-' + bt.dataset.st : ''; bt.setAttribute('aria-checked', on); });
@@ -38,8 +41,8 @@
     m.on('click', '[data-x=simpan]', function (t) {
       var kosong = {}; r.peserta.forEach(function (p) { if (!pilihan[p.siswa_id]) kosong['p_' + p.siswa_id] = 'Pilih status untuk ' + p.nama; });
       if (Object.keys(kosong).length) return MR.UI.tandaiGalat(m.el, kosong);
-      var peserta = r.peserta.map(function (p) { return { siswa_id: p.siswa_id, status: pilihan[p.siswa_id] }; }), al = m.el.querySelector('[name=alasan]'), ct = m.el.querySelector('[name=catatan]'), pg = m.el.querySelector('[name=pengganti]');
-      var aksi = koreksi ? ['absensi.koreksi', { absen_id: a.absen_id, peserta: peserta, alasan: al ? al.value.trim() : '' }] : ['absensi.simpan', { enr_id: x.enr_id, tanggal: b.tanggal, peserta: peserta, catatan: ct ? ct.value.trim() : '', pengganti: pg ? pg.value.trim() : '' }];
+      var peserta = r.peserta.map(function (p) { var o2 = { siswa_id: p.siswa_id, status: pilihan[p.siswa_id] }, c = m.el.querySelector('[name="cat_' + p.siswa_id + '"]'); if (c) o2.catatan = c.value.trim(); return o2; }), al = m.el.querySelector('[name=alasan]'), cl = m.el.querySelector('[name=catatan_latihan]'), pg = m.el.querySelector('[name=pengganti]');
+      var aksi = koreksi ? ['absensi.koreksi', { absen_id: a.absen_id, peserta: peserta, alasan: al ? al.value.trim() : '', catatan_latihan: cl ? cl.value.trim() : undefined }] : ['absensi.simpan', { enr_id: x.enr_id, tanggal: b.tanggal, peserta: peserta, catatan_latihan: cl ? cl.value.trim() : '', pengganti: pg ? pg.value.trim() : '' }];
       function pesanHasil(h) {
         var e2 = h.enr, pesan = koreksi ? 'Koreksi tersimpan.' : (h.dihitung ? 'Absensi tersimpan · pertemuan ke-' + h.absen.pertemuan_ke : 'Tercatat Izin — sesi tidak dipotong.');
         if (!koreksi && e2.status === 'HABIS') pesan += ' Paket kini HABIS (' + e2.sesi_terpakai + '/' + e2.sesi_total + ').'; else if (!koreksi && e2.sisa === 1) pesan += ' Sisa 1 sesi.';
@@ -179,7 +182,8 @@
             var aksi = '';
             if (!x.absen && d.bisa.input) aksi = x.batas.boleh ? '<button type="button" class="btn kecil primer" data-a="input" data-enr="' + e(x.enr_id) + '">' + ik('absen', 'k') + 'Input atas nama pelatih</button>' : (d.bisa.buka ? '<button type="button" class="btn kecil" data-a="bukaUntuk" data-coach="' + e(x.coach_id) + '">' + ik('buka', 'k') + 'Buka kunci</button>' : '');
             if (x.absen && (d.bisa.koreksi || (d.bisa.input && x.batas.boleh))) aksi = '<button type="button" class="btn kecil" data-a="koreksi" data-enr="' + e(x.enr_id) + '">' + ik('pensil', 'k') + 'Koreksi</button>';
-            return '<div style="--i:' + i + '" class="tumpuk">' + W.kartuSesi(x, { klik: 'riwayat' }) + (aksi ? '<div class="baris mt8">' + aksi + '</div>' : '') + '</div>';
+            if (x.absen && (d.bisa.koreksi || d.bisa.input)) aksi += '<button type="button" class="btn kecil hantu" data-a="catatan" data-enr="' + e(x.enr_id) + '">' + ik('pensil', 'k') + (x.absen.catatan_latihan || x.absen.peserta.some(function (p) { return p.catatan; }) ? 'Ubah catatan' : 'Tambah catatan') + '</button>';
+            return '<div style="--i:' + i + '" class="tumpuk">' + W.kartuSesi(x, { klik: 'riwayat' }) + (aksi ? '<div class="baris bungkus mt8" style="gap:6px">' + aksi + '</div>' : '') + '</div>';
           }).join('') + '</div>'
             : '<div class="kartu pad">' + MR.UI.kosong(st.saring === 'belum' ? 'Semua sesi sudah diabsen' : 'Tidak ada sesi', 'Jadwal terisi pada tanggal ini akan muncul di sini.') + '</div>';
           UI2.hidupkan(w);
@@ -202,6 +206,7 @@
           input: function (t) { W.lembarAbsen(sesiDari(t), d.aturan, optimistikBaris(t)); },
           koreksi: function (t) { var x = sesiDari(t); W.lembarAbsen(x, d.aturan, Object.assign(optimistikBaris(t), { wajibAlasan: !x.batas.boleh, bolehHapus: d.bisa.koreksi })); },
           riwayat: function (t) { W.riwayatPaket(t.dataset.enr); },
+          catatan: function (t) { W.catatanLatihan(sesiDari(t)); },
           batas: function () { aturBatas(b); },
           buka: function () { bukaKunci(d, {}); },
           bukaUntuk: function (t) { bukaKunci(d, { coach_id: t.dataset.coach, tanggal: d.tanggal }); }
@@ -210,6 +215,45 @@
       });
     }
   });
+  /* ================= v1.4.1: Catatan latihan untuk orang tua ================= */
+  W.isianCatatanSesi = function (v, banyak) {
+    return '<div class="blok-catatan mt12"><div class="fld" data-k="catatan_latihan"><label>' + ik('pensil', 'k') + ' Catatan latihan <span class="redup" style="font-weight:500">(opsional)</span></label>' +
+      '<textarea class="inp" name="catatan_latihan" rows="2" maxlength="' + Inti.CATATAN_SESI_MAKS + '" placeholder="mis. Hari ini latihan meluncur streamline 5 meter dan kaki gaya bebas dengan papan.">' + e(v || '') + '</textarea>' +
+      '<span class="bantu">' + ik('mata', 'k') + ' Terlihat oleh orang tua di portal' + (banyak ? ' — berlaku untuk semua anak di sesi ini. Catatan khusus per anak bisa ditambah di bawah nama masing-masing.' : '.') + '</span><span class="galat"></span></div></div>';
+  };
+  W.isianCatatanAnak = function (p, v) {
+    var nm = p.nama.split(' ')[0];
+    return '<div class="catatan-anak' + (v ? ' buka' : '') + '"><button type="button" class="btn kecil hantu" data-cat-buka>' + ik('plus', 'k') + 'Catatan khusus ' + e(nm) + '</button>' +
+      '<textarea class="inp" name="cat_' + e(p.siswa_id) + '" rows="2" maxlength="' + Inti.CATATAN_ANAK_MAKS + '" aria-label="Catatan khusus untuk ' + e(p.nama) + '" placeholder="Opsional — hanya terlihat oleh orang tua ' + e(nm) + '">' + e(v || '') + '</textarea></div>';
+  };
+  W.hidupkanCatatan = function (m) { m.on('click', '[data-cat-buka]', function (t) { var w = t.closest('.catatan-anak'); w.classList.add('buka'); var ta = w.querySelector('textarea'); if (ta) ta.focus(); }); };
+  /* Ubah catatan tanpa koreksi status (tidak menyentuh sesi, paket, maupun honor) — juga setelah absensi terkunci */
+  W.catatanLatihan = function (x, o) {
+    o = o || {}; var r = x.enr, a = x.absen, banyak = r.peserta.length > 1, cat = {};
+    a.peserta.forEach(function (p) { cat[p.siswa_id] = p.catatan || ''; });
+    var m = MR.UI.modal({ judul: 'Catatan latihan · ' + r.peserta.map(function (p) { return p.nama.split(' ')[0]; }).join(' & '), sub: 'Pertemuan ke-' + a.pertemuan_ke + ' · ' + e(F.tglHari(x.batas ? x.batas.tanggal : a.tanggal || '')), isi: '<form class="form">' +
+      '<div class="peringatan info">' + ik('mata') + '<div><b>Dibaca orang tua</b>Catatan muncul di portal orang tua pada kartu progres dan riwayat latihan. Status kehadiran tidak berubah.</div></div>' +
+      W.isianCatatanSesi(a.catatan_latihan, banyak) +
+      (banyak ? '<div class="tumpuk mt12" style="gap:10px">' + r.peserta.map(function (p) { return '<div class="fld"><label>' + UI2.avatar(p.nama, 'kecil') + ' ' + e(p.nama) + ' <span class="redup" style="font-weight:500">(khusus anak ini)</span></label><textarea class="inp" name="cat_' + e(p.siswa_id) + '" rows="2" maxlength="' + Inti.CATATAN_ANAK_MAKS + '" placeholder="Opsional">' + e(cat[p.siswa_id]) + '</textarea></div>'; }).join('') + '</div>' : '') + '</form>',
+      kaki: '<button type="button" class="btn" data-tutup>Batal</button><button type="button" class="btn primer" data-ok>' + ik('cekBulat', 'k') + 'Simpan catatan</button>' });
+    m.el.querySelector('[data-ok]').onclick = function () {
+      var f = m.el.querySelector('form'), cl = f.querySelector('[name=catatan_latihan]');
+      var ps = r.peserta.map(function (p) { var c = f.querySelector('[name="cat_' + p.siswa_id + '"]'); return { siswa_id: p.siswa_id, catatan: c ? c.value.trim() : cat[p.siswa_id] }; });
+      MR.UI.kerja(this, function () { return API.T('absensi.catatan', { absen_id: a.absen_id, catatan_latihan: cl.value.trim(), peserta: ps }); }, { form: f }).then(function (h) {
+        m.tutup(); MR.UI.toast(h.berubah ? 'Catatan latihan tersimpan — sudah terlihat di portal orang tua.' : 'Tidak ada perubahan.', h.berubah ? 'ok' : 'info');
+        if (o.selesai) o.selesai(h); else R.segarkanDiam();
+      }).catch(function () { });
+    };
+  };
+  /* Ringkas catatan untuk kartu & linimasa staf */
+  W.teksCatatan = function (a, sid) {
+    if (!a) return '';
+    var anak = (a.peserta || []).filter(function (p) { return p.catatan && (!sid || p.siswa_id === sid); });
+    if (!a.catatan_latihan && !anak.length) return '';
+    return '<div class="catatan-latihan">' + ik('pensil', 'k') + '<div class="tumbuh">' + (a.catatan_latihan ? '<span>' + e(a.catatan_latihan) + '</span>' : '') +
+      anak.map(function (p) { return '<span class="cat-anak"><b>' + e(p.nama.split(' ')[0]) + ':</b> ' + e(p.catatan) + '</span>'; }).join('') + '</div></div>';
+  };
+
   /* Hitung mundur langsung (jam server) untuk elemen [data-hitung] */
   W.hitungMundur = function (root) {
     var els = MR.qsa('[data-hitung]', root); if (!els.length) return;
@@ -223,7 +267,7 @@
     API.Q('absensi.riwayat', { enr_id: enrId }).then(function (d) {
       var r = d.enr; m.el.querySelector('.ov-kepala h2').textContent = r.peserta.map(function (p) { return p.nama; }).join(' & ');
       m.isi.innerHTML = '<div class="baris bungkus">' + UI2.lencana(r.kategori) + '<b>' + e(r.paket) + '</b>' + UI2.sisaChip(r) + '</div><div class="mt12">' + UI2.progres(r) + '</div>' +
-        '<ul class="linimasa mt16">' + (d.riwayat.length ? d.riwayat.map(function (a) { return '<li><span class="titik ' + (a.dihitung ? 'ok' : '') + '">' + ik(a.dihitung ? 'cek' : 'info') + '</span><div class="tumbuh"><div class="baris ujung"><b>Pertemuan ke-' + a.pertemuan_ke + ' · ' + e(F.tglHari(a.tanggal)) + '</b><time>' + e(F.jam(a.waktu_server)) + '</time></div><p>' + a.peserta.map(function (p) { return e(p.nama.split(' ')[0]) + ': ' + e(p.status); }).join(' · ') + ' · ' + e(a.pelatih) + (a.koreksi ? ' · dikoreksi' : '') + (a.sesi_lebih ? ' · sesi lebih' : '') + (a.via_buka_kunci ? ' · via buka kunci' : '') + '</p>' + (a.catatan ? '<p class="kecil">“' + e(a.catatan) + '”</p>' : '') + '</div></li>'; }).join('') : '<li>' + MR.UI.kosong('Belum ada kehadiran') + '</li>') + '</ul>';
+        '<ul class="linimasa mt16">' + (d.riwayat.length ? d.riwayat.map(function (a) { return '<li><span class="titik ' + (a.dihitung ? 'ok' : '') + '">' + ik(a.dihitung ? 'cek' : 'info') + '</span><div class="tumbuh"><div class="baris ujung"><b>Pertemuan ke-' + a.pertemuan_ke + ' · ' + e(F.tglHari(a.tanggal)) + '</b><time>' + e(F.jam(a.waktu_server)) + '</time></div><p>' + a.peserta.map(function (p) { return e(p.nama.split(' ')[0]) + ': ' + e(p.status); }).join(' · ') + ' · ' + e(a.pelatih) + (a.koreksi ? ' · dikoreksi' : '') + (a.sesi_lebih ? ' · sesi lebih' : '') + (a.via_buka_kunci ? ' · via buka kunci' : '') + (a.pengganti ? ' · inval ' + e(a.pengganti) : '') + '</p>' + W.teksCatatan(a) + (a.catatan ? '<p class="kecil redup">' + ik('gembok', 'k') + ' Internal: “' + e(a.catatan) + '”</p>' : '') + '</div></li>'; }).join('') : '<li>' + MR.UI.kosong('Belum ada kehadiran') + '</li>') + '</ul>';
       UI2.hidupkan(m.el);
     }).catch(function (er) { m.isi.innerHTML = MR.UI.kosong('Gagal memuat', er.message); });
   };
@@ -244,26 +288,34 @@
 
   /* ================= Materi latihan ================= */
   var THUMB = { PDF: 'assets/ilustrasi/materi-pdf.svg', Video: 'assets/ilustrasi/materi-video.svg', Gambar: 'assets/ilustrasi/materi-gambar.svg', Teks: 'assets/ilustrasi/materi-teks.svg' };
+  /* v1.4.1: sasaran materi — Pelatih saja / Orang tua saja / Pelatih & orang tua */
+  var SASARAN = { pelatih: { label: 'Pelatih saja', pendek: 'Pelatih', ikon: 'peluit', ket: 'Panduan teknik & program latihan internal. Tidak muncul di portal orang tua.' }, ortu: { label: 'Orang tua saja', pendek: 'Orang tua', ikon: 'orang2', ket: 'Muncul di portal orang tua sebagai bacaan. Tidak muncul di menu pelatih.' }, semua: { label: 'Pelatih & orang tua', pendek: 'Pelatih & ortu', ikon: 'lapis', ket: 'Muncul untuk keduanya.' } };
+  W.lencanaSasaran = function (u) { var x = SASARAN[u] || SASARAN.pelatih; return '<span class="sasaran sasaran-' + e(u || 'pelatih') + '">' + ik(x.ikon, 'k') + e(x.pendek) + '</span>'; };
   R.daftar('materi', {
-    judul: 'Materi Latihan', kerangka: 'tabel', peran: ['owner', 'admin', 'pelatih'],
+    judul: 'Materi Latihan', kerangka: 'tabel', peran: ['owner', 'admin', 'pelatih', 'ortu'],
     render: function (ctx) {
-      var st = ctx.st; st.jenis = st.jenis || '';
+      var st = ctx.st; st.jenis = st.jenis || ''; st.untuk = st.untuk || '';
       return API.Q('materi.list').then(function (d) {
         if (ctx.basi()) return;
-        ctx.el.innerHTML = '<div class="kepala-hal"><div class="judul"><h1>Materi Latihan</h1><p>Panduan teknik, program latihan, dan video untuk pelatih.</p></div><div class="aksi">' + (d.kelola ? '<button type="button" class="btn primer" data-a="tambah" data-kunci="n">' + ik('plus') + 'Tambah materi</button>' : '') + '</div></div>' +
+        var peran = Sesi.peran(), staf = peran === 'owner' || peran === 'admin', ortu = peran === 'ortu';
+        var judul = ortu ? 'Materi untuk Orang Tua' : 'Materi Latihan', sub = ortu ? 'Bacaan, panduan, dan video dari pelatih untuk mendampingi latihan anak.' : staf ? 'Panduan teknik, program latihan, dan video. Atur siapa yang bisa melihat setiap materi: pelatih, orang tua, atau keduanya.' : 'Panduan teknik, program latihan, dan video untuk pelatih.';
+        ctx.el.innerHTML = '<div class="kepala-hal"><div class="judul"><h1>' + e(judul) + '</h1><p>' + e(sub) + '</p></div><div class="aksi">' + (d.kelola ? '<button type="button" class="btn primer" data-a="tambah" data-kunci="n">' + ik('plus') + 'Tambah materi</button>' : '') + '</div></div>' +
+          (staf ? '<div class="grid g3 kpi-baris stagger" style="margin-bottom:16px">' + ['pelatih', 'ortu', 'semua'].map(function (u, i) { var n = d.rows.filter(function (m) { return m.untuk === u && m.aktif !== 'T'; }).length; return '<div class="kartu kpi klik kpi-saring' + (st.untuk === u ? ' aktif' : '') + '" data-a="untuk" data-v="' + u + '" tabindex="0" role="button" aria-pressed="' + (st.untuk === u) + '" style="--i:' + i + '"><div class="kpi-atas"><span class="kpi-label">' + e(SASARAN[u].label) + '</span><span class="kpi-ikon ' + (u === 'pelatih' ? 'navy' : u === 'ortu' ? 'hijau' : 'ungu') + '">' + ik(SASARAN[u].ikon) + '</span></div><div class="kpi-nilai">' + n + '<small> materi aktif</small></div><div class="kpi-sub">' + (u === 'pelatih' ? 'Tidak terlihat orang tua' : u === 'ortu' ? 'Hanya di portal orang tua' : 'Pelatih & orang tua') + '</div></div>'; }).join('') + '</div>' : '') +
           '<div class="kartu pad"><div class="baris bungkus" style="gap:10px"><div class="inp-ikon tumbuh" style="min-width:200px">' + ik('cari') + '<input class="inp" data-f="q" placeholder="Cari judul, tag, atau isi…" value="' + e(st.q || '') + '"></div>' + UI2.seg('jenis', [{ v: '', label: 'Semua' }, { v: 'PDF', label: 'PDF' }, { v: 'Video', label: 'Video' }, { v: 'Gambar', label: 'Gambar' }, { v: 'Teks', label: 'Teks' }], st.jenis) + '</div>' +
           '<div class="deret-chip mt12">' + [''].concat(d.kategori).map(function (k) { return '<button type="button" class="chip' + ((st.kat || '') === k ? ' aktif' : '') + '" data-a="kat" data-v="' + e(k) + '">' + e(k || 'Semua kategori') + '</button>'; }).join('') + '</div></div><div id="materi-isi" class="mt16"></div>';
         function gambar() {
-          var q = (st.q || '').toLowerCase(), rows = d.rows.filter(function (m) { return (!st.jenis || m.jenis === st.jenis) && (!st.kat || m.kategori === st.kat) && (!q || (m.judul + ' ' + m.tag + ' ' + m.deskripsi).toLowerCase().indexOf(q) >= 0); });
+          var q = (st.q || '').toLowerCase(), rows = d.rows.filter(function (m) { return (!st.jenis || m.jenis === st.jenis) && (!st.kat || m.kategori === st.kat) && (!st.untuk || m.untuk === st.untuk) && (!q || (m.judul + ' ' + m.tag + ' ' + m.deskripsi).toLowerCase().indexOf(q) >= 0); });
           ctx.el.querySelector('#materi-isi').innerHTML = rows.length ? '<div class="grid g3 stagger">' + rows.map(function (m, i) {
             return '<div class="kartu klik" data-a="buka" data-id="' + e(m.materi_id) + '" tabindex="0" role="button" style="--i:' + i + ';overflow:hidden"><div style="aspect-ratio:16/8;background:#EAF2FA;overflow:hidden"><img src="' + e(m.jenis === 'Gambar' && /^(data:|assets\/)/.test(m.url) ? m.url : THUMB[m.jenis] || THUMB.Teks) + '" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"></div>' +
-              '<div class="pad" style="padding:14px 16px"><div class="baris bungkus" style="gap:6px"><span class="status info polos">' + e(m.jenis) + '</span><span class="kecil redup">' + e(m.kategori) + '</span>' + (m.aktif === 'T' ? '<span class="status netral polos">Nonaktif</span>' : '') + '</div><b class="mt8" style="display:block">' + e(m.judul) + '</b><p class="kecil redup mt8" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + e(m.deskripsi) + '</p>' + (m.tag ? '<div class="baris bungkus mt8" style="gap:4px">' + m.tag.split(',').filter(Boolean).slice(0, 3).map(function (t) { return '<span class="tag-kecil">#' + e(t.trim()) + '</span>'; }).join('') + '</div>' : '') + '</div></div>';
-          }).join('') + '</div>' : '<div class="kartu pad">' + MR.UI.kosong('Materi tidak ditemukan', 'Coba kata kunci lain.') + '</div>';
+              '<div class="pad" style="padding:14px 16px"><div class="baris bungkus" style="gap:6px"><span class="status info polos">' + e(m.jenis) + '</span><span class="kecil redup">' + e(m.kategori) + '</span>' + (m.aktif === 'T' ? '<span class="status netral polos">Nonaktif</span>' : '') + (staf ? '<span class="tumbuh"></span>' + W.lencanaSasaran(m.untuk) : '') + '</div><b class="mt8" style="display:block">' + e(m.judul) + '</b><p class="kecil redup mt8" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + e(m.deskripsi) + '</p>' + (m.tag ? '<div class="baris bungkus mt8" style="gap:4px">' + m.tag.split(',').filter(Boolean).slice(0, 3).map(function (t) { return '<span class="tag-kecil">#' + e(t.trim()) + '</span>'; }).join('') + '</div>' : '') + '</div></div>';
+          }).join('') + '</div>' : '<div class="kartu pad">' + (ortu && !d.rows.length ? MR.UI.kosong('Belum ada materi untuk orang tua', 'Materi dari pelatih akan muncul di sini.') : MR.UI.kosong('Materi tidak ditemukan', st.untuk ? 'Belum ada materi untuk sasaran ini.' : 'Coba kata kunci lain.')) + '</div>';
         }
         ctx.on('input', '[data-f=q]', MR.U.debounce(function (i) { st.q = i.value; gambar(); }, 120));
         ctx.on('seg', '.seg', function (s, ev) { st.jenis = ev.detail.v; gambar(); });
+        ctx.on('keydown', '[role=button]', function (t, ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); t.click(); } });
         ctx.aksi({
           kat: function (b) { st.kat = b.dataset.v; MR.qsa('.chip', ctx.el).forEach(function (c) { c.classList.toggle('aktif', c === b); }); gambar(); },
+          untuk: function (b) { st.untuk = st.untuk === b.dataset.v ? '' : b.dataset.v; MR.qsa('[data-a=untuk]', ctx.el).forEach(function (c) { c.classList.toggle('aktif', c.dataset.v === st.untuk); c.setAttribute('aria-pressed', c.dataset.v === st.untuk); }); gambar(); },
           buka: function (t) { var m = d.rows.filter(function (x) { return x.materi_id === t.dataset.id; })[0]; if (m) bukaMateri(m, d); },
           tambah: function () { formMateri({}, d); }
         });
@@ -272,7 +324,9 @@
     }
   });
   function bukaMateri(x, d) {
+    var staf = Sesi.peran() === 'owner' || Sesi.peran() === 'admin';
     var m = MR.UI.modal({ lebar: true, judul: x.judul, sub: e(x.jenis) + ' · ' + e(x.kategori), isi:
+      (staf ? '<div class="baris bungkus" style="gap:8px;margin-bottom:12px"><span class="kecil redup">Tampil untuk</span>' + W.lencanaSasaran(x.untuk) + '</div>' : '') +
       (x.jenis === 'Gambar' && x.url ? '<img src="' + e(x.url) + '" alt="' + e(x.judul) + '" style="width:100%;border-radius:12px;margin-bottom:12px">' : '') +
       '<p style="white-space:pre-line">' + e(x.deskripsi || '') + '</p>' + (x.tag ? '<div class="baris bungkus mt12" style="gap:4px">' + x.tag.split(',').filter(Boolean).map(function (t) { return '<span class="tag-kecil">#' + e(t.trim()) + '</span>'; }).join('') + '</div>' : ''),
       kaki: (d.kelola ? '<button type="button" class="btn" data-x="ubah">' + ik('pensil', 'k') + 'Ubah</button>' : '') + (x.url ? '<a class="btn primer" href="' + e(x.url) + '" target="_blank" rel="noopener">' + ik(x.jenis === 'Video' ? 'video' : 'unduh', 'k') + (x.jenis === 'Video' ? 'Tonton video' : 'Buka materi') + '</a>' : '<button type="button" class="btn" data-tutup>Tutup</button>') });
@@ -283,14 +337,16 @@
     var m = MR.UI.modal({ judul: baru ? 'Tambah materi' : 'Ubah materi', isi: '<form class="form">' + UI2.fld({ k: 'judul', label: 'Judul', v: x.judul, wajib: true }) +
       UI2.fld({ k: 'kategori', label: 'Kategori', v: x.kategori, l: 'l3', attr: ' list="dl-kat"' }) + '<datalist id="dl-kat">' + d.kategori.map(function (k) { return '<option value="' + e(k) + '">'; }).join('') + '</datalist>' +
       UI2.fld({ k: 'jenis', label: 'Jenis', tipe: 'select', opsi: ['PDF', 'Video', 'Gambar', 'Teks'], v: x.jenis || 'PDF', l: 'l3', kosong: false }) +
+      '<div class="fld" data-k="untuk"><label>Tampil untuk <span class="wajib">*</span></label><div class="pilihan-kartu sasaran-pilih">' + ['pelatih', 'ortu', 'semua'].map(function (u) { var z = SASARAN[u]; return '<label class="pilih"><input type="radio" name="untuk" value="' + u + '"' + ((x.untuk || 'pelatih') === u ? ' checked' : '') + '><span class="ubin ' + (u === 'pelatih' ? '' : u === 'ortu' ? 'hijau' : 'ungu') + '">' + ik(z.ikon) + '</span><span class="tumpuk"><b>' + e(z.label) + '</b><span class="kecil redup">' + e(z.ket) + '</span></span></label>'; }).join('') + '</div></div>' +
       UI2.fld({ k: 'link', label: 'Tautan (opsional)', tipe: 'url', v: x.link, ph: 'https://…', bantu: 'Mis. video YouTube atau dokumen Google Drive.' }) +
       '<div class="fld" data-k="berkas"><label>Atau unggah berkas</label><input class="inp" type="file" name="berkas_f" accept="application/pdf,image/png,image/jpeg,video/*"><span class="bantu">PDF/gambar/video maks. 20 MB, disimpan di folder Materi.</span><span class="galat"></span></div>' +
       UI2.fld({ k: 'tag', label: 'Tag (pisahkan koma)', v: x.tag, ph: 'pemula, gaya bebas' }) + UI2.fld({ k: 'deskripsi', label: 'Isi / deskripsi', tipe: 'area', v: x.deskripsi, baris: 5 }) +
+
       (baru ? '' : UI2.fld({ k: 'aktif', label: 'Status', tipe: 'select', opsi: [{ v: 'Y', l: 'Aktif' }, { v: 'T', l: 'Nonaktif' }], v: x.aktif || 'Y', kosong: false })) + '</form>',
       kaki: '<button type="button" class="btn" data-tutup>Batal</button><button type="button" class="btn primer" data-ok>Simpan materi</button>' });
     var f = m.el.querySelector('form');
     f.berkas_f.addEventListener('change', function () { UI2.bacaBerkas(f.berkas_f.files[0], { maksMB: 20, tipe: /^(application\/pdf|image\/(png|jpe?g)|video\/)/, kompres: false, pesanTipe: 'Format harus PDF, gambar, atau video.' }).then(function (b) { berkas = b; }, function (er) { MR.UI.tandaiGalat(f, { berkas: er.message }); }); });
-    m.el.querySelector('[data-ok]').onclick = function () { var v = UI2.baca(f); delete v.berkas_f; v.materi_id = x.materi_id; MR.UI.kerja(this, function () { return API.T('materi.simpan', { materi: v, berkas: berkas ? { nama: berkas.nama, mime: berkas.mime, base64: berkas.base64 } : null }); }, { form: f }).then(function () { m.tutup(); MR.UI.toast('Materi tersimpan.', 'ok'); R.muatUlang(); }).catch(function () { }); };
+    m.el.querySelector('[data-ok]').onclick = function () { var v = UI2.baca(f); delete v.berkas_f; v.materi_id = x.materi_id; MR.UI.kerja(this, function () { return API.T('materi.simpan', { materi: v, berkas: berkas ? { nama: berkas.nama, mime: berkas.mime, base64: berkas.base64 } : null }); }, { form: f }).then(function (h) { m.tutup(); MR.UI.toast('Materi tersimpan · tampil untuk ' + ((SASARAN[h.untuk] || SASARAN.pelatih).label).toLowerCase() + '.', 'ok'); R.muatUlang(); }).catch(function () { }); };
   }
 
   /* ================= Info kondisi kolam (per kolam, per tanggal) ================= */

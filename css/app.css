@@ -873,3 +873,56 @@ textarea.inp.terkunci { display: block; font-weight: 400; font-size: 13px; resiz
 .link-abadi-item { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; border: 1px solid var(--garis); background: #fff; }
 .link-abadi-item.nonaktif { opacity: .6; background: #F8FAFC; }
 .link-url { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; color: var(--teks2); background: #F8FAFC; padding: 6px 8px; border-radius: 8px; }
+
+/* ---------- v1.4.1: Materi per sasaran & catatan latihan untuk orang tua ---------- */
+.sasaran { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 99px; font: 700 11px/1 var(--f-isi); white-space: nowrap; }
+.sasaran .ik { width: 13px; height: 13px; }
+.sasaran-pelatih { background: #E2E8F0; color: #334155; }
+.sasaran-ortu { background: #DCFCE7; color: #166534; }
+.sasaran-semua { background: #EDE9FE; color: #5B21B6; }
+.kpi-saring { cursor: pointer; border: 1.5px solid transparent; }
+.kpi-saring.aktif { border-color: var(--merek); box-shadow: 0 0 0 3px rgba(var(--merek-rgb), .12); }
+.sasaran-pilih { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sasaran-pilih .pilih { flex-direction: column; gap: 8px; }
+@media (max-width: 640px) { .sasaran-pilih { grid-template-columns: 1fr; } .sasaran-pilih .pilih { flex-direction: row; } }
+
+/* Isian catatan di lembar absensi */
+.blok-catatan .fld > label { display: inline-flex; align-items: center; gap: 6px; }
+.blok-catatan .bantu { display: inline-flex; align-items: flex-start; gap: 6px; }
+.blok-catatan .bantu .ik { width: 14px; height: 14px; margin-top: 2px; }
+.catatan-anak { margin-top: 8px; }
+.catatan-anak textarea { display: none; }
+.catatan-anak.buka textarea { display: block; animation: muncul-turun .22s var(--kurva); }
+.catatan-anak.buka [data-cat-buka] { display: none; }
+@keyframes muncul-turun { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* Catatan di kartu sesi & linimasa staf */
+.catatan-latihan { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: #F5F3FF; color: #4C1D95; font-size: 12.5px; line-height: 1.45; }
+.catatan-latihan > .ik { width: 14px; height: 14px; margin-top: 2px; flex: none; }
+.catatan-latihan .tumbuh { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.sesi .catatan-latihan { margin-top: 2px; }
+.sesi .catatan-latihan span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Catatan pelatih di portal orang tua */
+.catatan-ortu { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 12px 16px; border-radius: 14px; background: linear-gradient(180deg, #F0FDF4, #F8FAFC); border: 1px solid #DCFCE7; font-size: 14px; line-height: 1.55; color: var(--tinta); overflow-wrap: anywhere; }
+.catatan-ortu::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: #22C55E; }
+.catatan-ortu p { margin: 0; }
+.catatan-ortu .khusus { padding-top: 6px; border-top: 1px dashed #BBF7D0; }
+.catatan-ortu.ringkas { padding: 8px 10px 8px 12px; font-size: 12.5px; border-radius: 10px; min-width: 200px; }
+.catatan-ortu.ringkas::before { top: 8px; bottom: 8px; }
+.tabel-progres td { vertical-align: top; }
+.kartu-progres { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.kp-kepala { display: flex; align-items: center; gap: 10px; }
+.kp-titik { width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: none; background: #E2E8F0; color: #334155; }
+.st-Hadir .kp-titik { background: #DCFCE7; color: #15803D; }
+.st-Izin .kp-titik { background: var(--merek-lembut); color: var(--merek-tua); }
+.st-Hangus .kp-titik { background: #FFEDD5; color: #C2410C; }
+.kp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.kp-meta .ik { width: 14px; height: 14px; }
+.kp-kosong { margin: 0; padding: 10px 12px; border-radius: 10px; background: #F8FAFC; }
+.progres-terakhir .kartu-kepala .status { flex: none; }
+@media (max-width: 860px) {
+  table.tabel.responsif.tabel-progres td:last-child { display: block; text-align: left; }
+  table.tabel.responsif.tabel-progres td:last-child::before { display: block; margin-bottom: 4px; }
+  .tabel-progres .catatan-ortu.ringkas { min-width: 0; }
+}

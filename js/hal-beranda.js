@@ -33,6 +33,7 @@
       '<div class="baris bungkus" style="gap:6px">' + UI2.lencana(r.kategori) + '<span class="nama satu-baris">' + e(nama) + '</span></div>' +
       '<div class="meta baris bungkus" style="gap:10px"><span class="baris" style="gap:4px">' + ik('peluit', 'k') + e(x.pelatih || r.pelatih) + '</span><span class="baris" style="gap:4px">' + ik(r.lokasi === 'Home Visit' ? 'rumah' : 'pin', 'k') + e(r.lokasi === 'Home Visit' ? 'Home Visit · ' + (r.kolam_singkat || '') : r.kolam) + '</span><span class="baris" style="gap:4px">' + ik('absen', 'k') + (r.sesi_terpakai || 0) + '/' + (r.sesi_total || 0) + '</span></div>' +
       (a && o.detail !== false ? '<div class="kecil redup">' + a.peserta.map(function (p) { return e(p.nama.split(' ')[0]) + ': <b>' + e(p.status) + '</b>'; }).join(' · ') + ' · ' + e(F.jam(a.waktu_server)) + ' WIB' + (a.via_buka_kunci ? ' · via buka kunci' : '') + '</div>' : '') +
+      (a && o.detail !== false && W.teksCatatan ? W.teksCatatan(a) : '') +
       '</div>';
   };
 

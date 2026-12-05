@@ -102,7 +102,7 @@
     'daftar.': ['daftar.', 'siswa.', 'dash.', 'kas.', 'jadwal.', 'absensi.hari', 'analitik.', 'laporan.', 'dokumen.'],
     'jadwal.': ['jadwal.', 'absensi.hari', 'dash.', 'siswa.detail'],
     'kolam.': ['kolam.', 'dash.'],
-    'materi.': ['materi.', 'dash.pelatih'],
+    'materi.': ['materi.', 'dash.pelatih', 'dash.ortu'],
     'tutup.': ['tutup.', 'kas.', 'honor.', 'dash.admin', 'analitik.'],
     'master.': ['atur.', 'kas.', 'siswa.', 'jadwal.', 'daftar.', 'dash.', 'materi.', 'honor.'],
     'akun.': ['akun.', 'auth.saya'],

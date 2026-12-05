@@ -133,12 +133,16 @@
         if (kdl) e.habis_at = waktu(U.geserTgl(e.tgl_kedaluwarsa, 1), '00:10');
         ids.forEach(function (sid) { ppRows.push({ pp_id: enr + ':' + sid, enr_id: enr, siswa_id: sid, aktif: 'Y' }); });
         var pert = 0;
+        /* v1.4.1: catatan latihan untuk orang tua (sesi & per anak) */
+        var LATIHAN = ['Adaptasi air: meniup gelembung & masuk air tanpa takut', 'Mengapung telentang dibantu papan, mulai lepas sebentar', 'Meluncur streamline dari dinding sejauh 5 meter', 'Kaki gaya bebas dengan papan 2 × 10 meter', 'Gerakan lengan gaya bebas di tepi kolam', 'Pernapasan samping tiap 3 kayuhan', 'Kombinasi gaya bebas 10 meter tanpa alat', 'Evaluasi: gaya bebas 15 meter + review perkembangan'];
+        var CAT_ANAK = ['Sudah berani masuk air tanpa pelampung.', 'Kaki masih ditekuk, latih lagi di rumah dengan kaki lurus.', 'Napas sudah teratur, tinggal konsisten.', 'Hari ini semangat sekali, fokus bagus sampai akhir.', 'Masih ragu meluncur, kita ulangi pertemuan depan.'];
         u.tanggal.forEach(function (tgl, ti) {
           pert++; var aid = 'ABS-' + (70001 + absRows.length), izin = ti === u.izinKe, st = izin ? ids.map(function () { return 'Izin'; }) : statusPeserta(ids.length);
           var dihitung = st.some(function (x) { return x === 'Hadir' || x === 'Hangus'; });
           honorAbs[aid] = tarifUntuk(u.paket, j.c, wil);
-          absRows.push({ absen_id: aid, enr_id: enr, pertemuan_ke: pert, tanggal: tgl, coach_id: j.c, kategori_sesi: kat, kolam_id: j.k, dihitung: dihitung ? 'Y' : 'T', sesi_lebih: 'T', dibuat_oleh: 'USR-' + ({ 'CO-01': 'BUDI', 'CO-02': 'MEILIN', 'CO-03': 'HENDRA', 'CO-04': 'DONI', 'CO-05': 'RINA', 'CO-06': 'SARI' })[j.c], waktu_server: (function (w) { var b = U.waktuWIB(now - 60000); return tgl === hariIni && w > b ? b : w; })(waktu(tgl, tambahMenit(jamSelesai, 7 + Math.floor(rng() * 40)))), via_buka_kunci: 'T', status_rekam: 'aktif', koreksi_dari: '', catatan: '', wilayah_id: wil, pengganti: ji === 4 && ti === 1 ? 'Hendra Kusuma' : '' });
-          ids.forEach(function (sid, si) { apRows.push({ ap_id: aid + ':' + sid, absen_id: aid, siswa_id: sid, status: st[si] }); });
+          absRows.push({ absen_id: aid, enr_id: enr, pertemuan_ke: pert, tanggal: tgl, coach_id: j.c, kategori_sesi: kat, kolam_id: j.k, dihitung: dihitung ? 'Y' : 'T', sesi_lebih: 'T', dibuat_oleh: 'USR-' + ({ 'CO-01': 'BUDI', 'CO-02': 'MEILIN', 'CO-03': 'HENDRA', 'CO-04': 'DONI', 'CO-05': 'RINA', 'CO-06': 'SARI' })[j.c], waktu_server: (function (w) { var b = U.waktuWIB(now - 60000); return tgl === hariIni && w > b ? b : w; })(waktu(tgl, tambahMenit(jamSelesai, 7 + Math.floor(rng() * 40)))), via_buka_kunci: 'T', status_rekam: 'aktif', koreksi_dari: '', catatan: '', wilayah_id: wil, pengganti: ji === 4 && ti === 1 ? 'Hendra Kusuma' : '',
+            catatan_latihan: izin || (absRows.length % 5 === 3) ? '' : LATIHAN[(pert - 1) % LATIHAN.length] });
+          ids.forEach(function (sid, si) { apRows.push({ ap_id: aid + ':' + sid, absen_id: aid, siswa_id: sid, status: st[si], catatan: st[si] === 'Hadir' && (absRows.length + si) % 3 === 0 ? CAT_ANAK[(absRows.length + si) % CAT_ANAK.length] : '' }); });
         });
         if (u.mulai <= hariIni) {
           var nm = j.o[0];
@@ -214,7 +218,10 @@
       ['Evaluasi Akhir Paket', 'Kurikulum', 'Teks', 'evaluasi, rapor', 'Nilai 5 aspek: adaptasi, pernapasan, kaki, lengan, kombinasi. Catat di riwayat siswa untuk orang tua.'],
       ['Pemanasan Darat 10 Menit', 'Dasar', 'Video', 'pemanasan', 'Putar lengan, peregangan bahu, lompat ringan, aktivasi inti tubuh sebelum masuk air.'],
       ['Teknik Pembalikan (Flip Turn)', 'Lanjutan', 'Video', 'flip turn, lanjutan', 'Satu kayuhan terakhir, tarik dagu, salto setengah, dorong dinding dalam posisi streamline menyamping.']
-    ].map(function (m, i) { return { materi_id: 'MT-' + (11 + i), judul: m[0], kategori: m[1], jenis: m[2], link: m[2] === 'Video' ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(m[0]) : '', drive_id: '', tag: m[3], deskripsi: m[4], aktif: 'Y', dibuat_at: waktu(U.geserTgl(hariIni, -i * 6 - 2)) }; }));
+    ].map(function (m, i) { return { materi_id: 'MT-' + (11 + i), judul: m[0], kategori: m[1], jenis: m[2], link: m[2] === 'Video' ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(m[0]) : '', drive_id: '', tag: m[3], deskripsi: m[4], aktif: 'Y', dibuat_at: waktu(U.geserTgl(hariIni, -i * 6 - 2)),
+      untuk: ({ 1: 'semua', 2: 'semua', 3: 'semua', 8: 'semua' })[i] || 'pelatih' }; }).concat([
+      { materi_id: 'MT-21', judul: 'Perlengkapan Renang Anak: Yang Perlu Dibawa', kategori: 'Info Orang Tua', jenis: 'Teks', link: '', drive_id: '', tag: 'persiapan, orang tua', deskripsi: 'Baju renang yang pas, kacamata renang, handuk, sandal, botol minum, dan camilan ringan setelah latihan. Datang 10 menit lebih awal agar anak sempat pemanasan dan ke toilet. Hindari makan berat 1 jam sebelum latihan.', aktif: 'Y', dibuat_at: waktu(U.geserTgl(hariIni, -1)), untuk: 'ortu' }
+    ]));
     T('Buka_Kunci', [{ id: 'BK-1001', coach_id: 'CO-03', tanggal: U.geserTgl(hariIni, -1), alasan: 'Sinyal area kolam Cilandak drop saat jam kelas', dibuat_oleh: 'USR-ADMIN', dibuat_at: waktu(U.geserTgl(hariIni, -1), '21:55'), berlaku_hingga: waktu(hariIni, '21:55') }]);
 
     /* Login lewat jalur resmi agar log audit & 'login terakhir' terisi */
