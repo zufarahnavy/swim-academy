@@ -32,7 +32,7 @@
       W.isianCatatanSesi(a ? a.catatan_latihan : '', banyak),
       kaki: (koreksi && o.bolehHapus ? '<button type="button" class="btn bahaya" data-x="hapus">' + ik('sampah', 'k') + 'Batalkan absensi</button>' : '<button type="button" class="btn" data-tutup>Batal</button>') +
         '<button type="button" class="btn primer" data-x="simpan"' + (tolak ? ' disabled' : '') + '>' + ik('cekBulat', 'k') + (koreksi ? 'Simpan koreksi' : 'Simpan absensi') + '</button>' });
-    W.hidupkanCatatan(m);
+    W.hidupkanCatatan(m); UI2.hidupkan(m.el);
     m.on('click', '[data-st]', function (t) {
       var w = t.closest('[data-sid]'), sid = w.dataset.sid; pilihan[sid] = t.dataset.st;
       MR.qsa('[data-st]', w).forEach(function (bt) { var on = bt === t; bt.className = on ? 'on-' + bt.dataset.st : ''; bt.setAttribute('aria-checked', on); });
@@ -180,10 +180,10 @@
           var rows = d.sesi.filter(function (x) { return st.saring === 'semua' || (st.saring === 'sudah' ? !!x.absen : !x.absen); }), w = ctx.el.querySelector('#absen-isi');
           w.innerHTML = rows.length ? '<div class="grid g3 stagger">' + rows.map(function (x, i) {
             var aksi = '';
-            if (!x.absen && d.bisa.input) aksi = x.batas.boleh ? '<button type="button" class="btn kecil primer" data-a="input" data-enr="' + e(x.enr_id) + '">' + ik('absen', 'k') + 'Input atas nama pelatih</button>' : (d.bisa.buka ? '<button type="button" class="btn kecil" data-a="bukaUntuk" data-coach="' + e(x.coach_id) + '">' + ik('buka', 'k') + 'Buka kunci</button>' : '');
+            if (!x.absen && d.bisa.input) aksi = x.batas.boleh ? '<button type="button" class="btn kecil lembut" data-a="input" data-enr="' + e(x.enr_id) + '">' + ik('absen', 'k') + 'Input atas nama pelatih</button>' : (d.bisa.buka ? '<button type="button" class="btn kecil" data-a="bukaUntuk" data-coach="' + e(x.coach_id) + '">' + ik('buka', 'k') + 'Buka kunci</button>' : '');
             if (x.absen && (d.bisa.koreksi || (d.bisa.input && x.batas.boleh))) aksi = '<button type="button" class="btn kecil" data-a="koreksi" data-enr="' + e(x.enr_id) + '">' + ik('pensil', 'k') + 'Koreksi</button>';
             if (x.absen && (d.bisa.koreksi || d.bisa.input)) aksi += '<button type="button" class="btn kecil hantu" data-a="catatan" data-enr="' + e(x.enr_id) + '">' + ik('pensil', 'k') + (x.absen.catatan_latihan || x.absen.peserta.some(function (p) { return p.catatan; }) ? 'Ubah catatan' : 'Tambah catatan') + '</button>';
-            return '<div style="--i:' + i + '" class="tumpuk">' + W.kartuSesi(x, { klik: 'riwayat' }) + (aksi ? '<div class="baris bungkus mt8" style="gap:6px">' + aksi + '</div>' : '') + '</div>';
+            return '<div style="--i:' + i + '" class="tumpuk">' + W.kartuSesi(x, { klik: 'riwayat', aksi: aksi }) + '</div>';
           }).join('') + '</div>'
             : '<div class="kartu pad">' + MR.UI.kosong(st.saring === 'belum' ? 'Semua sesi sudah diabsen' : 'Tidak ada sesi', 'Jadwal terisi pada tanggal ini akan muncul di sini.') + '</div>';
           UI2.hidupkan(w);

@@ -57,7 +57,7 @@
   function kartuPendaftaran(r, i) {
     var dt = r.data, n = 1 + (dt.peserta_tambahan || []).length, dup = r.duplikat && r.duplikat.length;
     return '<div class="kartu pad klik" data-a="buka" data-id="' + e(r.id) + '" tabindex="0" role="button" style="--i:' + i + '">' +
-      '<div class="baris">' + UI2.avatar(dt.nama) + '<div class="tumpuk tumbuh" style="min-width:0"><div class="baris bungkus" style="gap:6px"><b class="satu-baris">' + e(dt.nama) + (n > 1 ? ' +' + (n - 1) : '') + '</b>' + (r.tipe === 'perpanjangan' ? '<span class="status ungu polos">Perpanjangan</span>' : '<span class="status info polos">Baru</span>') + '</div><span class="kecil redup">' + e(r.id) + ' · ' + e(F.relatif(r.dibuat_at)) + '</span></div>' + UI2.status(r.status) + '</div>' +
+      '<div class="baris">' + UI2.avatar(dt.nama) + '<div class="tumpuk tumbuh" style="min-width:0"><div class="baris bungkus" style="gap:6px"><b class="satu-baris">' + e(dt.nama) + (n > 1 ? ' +' + (n - 1) : '') + '</b>' + (r.tipe === 'perpanjangan' ? '<span class="status ungu polos">Perpanjangan</span>' : '<span class="status netral polos">Siswa baru</span>') + '</div><span class="kecil redup">' + e(r.id) + ' · ' + e(F.relatif(r.dibuat_at)) + '</span></div>' + UI2.status(r.status) + '</div>' +
       '<div class="baris bungkus mt12" style="gap:8px">' + (r.paket ? UI2.lencana(r.paket.kategori) + '<b class="kecil">' + e(r.paket.nama) + '</b>' : '<span class="redup">Paket tidak valid</span>') + '</div>' +
       '<div class="baris ujung mt12"><span class="kecil redup">' + ik('pin', 'k') + ' ' + e(r.kolam) + (r.wilayah ? ' · ' + e(r.wilayah) : '') + '</span><b class="nominal">' + F.rp(r.tagihan) + '</b></div>' +
       '<div class="baris bungkus mt8" style="gap:6px">' + chipBayar(r.pembayaran) + (dup ? '<span class="status habis polos">' + ik('segitiga', 'k') + 'Mirip siswa terdaftar</span>' : '') + (r.status === 'Diverifikasi' ? '<span class="kecil redup">oleh ' + e(r.diverifikasi_oleh) + '</span>' : '') + '</div></div>';
@@ -118,7 +118,7 @@
     var dt = r.data, tam = dt.peserta_tambahan || [], baru = r.status === 'Baru', lama = r.lama, pb = r.pembayaran;
     var ekstraKey = Object.keys(dt).filter(function (k) { return !LABEL_DATA[k] && ['paket', 'kolam', 'wilayah', 'peserta_tambahan', 'bukti'].indexOf(k) < 0 && dt[k] !== ''; });
     var kolamRef = (d.kolam || []).filter(function (k) { return k.kolam_id === dt.kolam; })[0], wilayahId = kolamRef ? kolamRef.wilayah_id : dt.wilayah;
-    var kolamOpsi = (d.kolam || []).filter(function (k) { return !wilayahId || !k.wilayah_id || k.wilayah_id === wilayahId; }).map(function (k) { return { v: k.kolam_id, l: k.nama + (k.tipe_air ? ' · ' + k.tipe_air : '') + (k.tipe_lokasi === 'Home Visit' ? ' (Home Visit)' : '') }; });
+    var kolamOpsi = (d.kolam || []).filter(function (k) { return !wilayahId || !k.wilayah_id || k.wilayah_id === wilayahId; }).map(function (k) { return { v: k.kolam_id, l: k.nama + (k.tipe_lokasi === 'Home Visit' ? ' (Home Visit)' : '') }; });
     var pelatihOpsi = (d.pelatih || []).slice().sort(function (a, b) { return (a.wilayah_id === wilayahId ? 0 : 1) - (b.wilayah_id === wilayahId ? 0 : 1); }).map(function (c) { return { v: c.coach_id, l: c.nama + (c.wilayah_id && c.wilayah_id !== wilayahId ? ' (wilayah lain)' : '') }; });
     var bolehV = baru && Sesi.punya('pendaftaran.verifikasi');
     var m = MR.UI.laci({ lebar: true, judul: dt.nama + (tam.length ? ' + ' + tam.length + ' peserta' : ''), sub: e(r.id) + ' · masuk ' + e(F.waktu(r.dibuat_at)) + ' WIB', isi:
@@ -222,7 +222,7 @@
     };
   }
   function hasilVerifikasi(h, dt) {
-    var m = MR.UI.modal({ judul: 'Paket aktif! 🎉', sub: 'Kirim kode akses portal ke orang tua lewat WhatsApp.', isi:
+    var m = MR.UI.modal({ judul: 'Paket aktif', sub: 'Kirim kode akses portal ke orang tua lewat WhatsApp.', isi:
       '<div class="peringatan ok">' + ik('cekBulat') + '<div><b>Verifikasi berhasil</b>Paket ' + e(h.enr_id) + ' aktif' + (h.sesi_bawaan ? ' · ' + h.sesi_bawaan + ' sisa sesi dibawa dari paket lama' : '') + '. ' + h.trx.length + ' transaksi kas tercatat otomatis.</div></div>' +
       '<div class="mt16 daftar-ikon">' + h.siswa.map(function (x) { return '<div class="item-ikon">' + UI2.avatar(x.nama) + '<div class="tumbuh"><b class="kecil">' + e(x.nama) + '</b><div class="kecil redup">Kode akses portal</div></div><b class="kotak-kode" style="padding:6px 10px">' + e(x.kode_akses) + '</b></div>'; }).join('') +
       '<div class="item-ikon"><span class="ubin">' + ik('kunci') + '</span><div class="tumbuh"><b class="kecil">PIN orang tua</b><div class="kecil redup">' + (h.pin ? 'Akun orang tua baru dibuat' : 'Akun orang tua sudah ada (saudara terhubung)') + '</div></div><b class="kotak-kode" style="padding:6px 10px">' + e(h.pin || 'PIN lama') + '</b></div></div>' +
@@ -267,7 +267,7 @@
           var rows = saring(), w = ctx.el.querySelector('#siswa-isi');
           if (!rows.length) { w.innerHTML = '<div class="kartu pad">' + MR.UI.kosong('Tidak ada siswa yang cocok', 'Ubah kata kunci atau filter.') + '</div>'; return; }
           w.innerHTML = st.tampil === 'kartu' ? '<div class="grid g3 stagger">' + rows.slice(0, 120).map(function (s, i) { return kartuSiswa(s, i); }).join('') + '</div>'
-            : '<div class="kartu">' + UI2.tabel({ klik: 'buka', id: 'siswa_id', baris: rows, kelasBaris: function (s) { return s.status === 'HABIS' ? 'baris-habis' : ''; }, kolom: [
+            : '<div class="kartu">' + UI2.tabel({ klik: 'buka', id: 'siswa_id', baris: rows, kelas: 'tabel-siswa', kelasBaris: function (s) { return s.status === 'HABIS' ? 'baris-habis' : ''; }, kolom: [
               { label: 'Siswa', f: function (s) { return '<div class="sel-utama">' + UI2.avatar(s.nama, 'kecil') + '<span class="tumpuk"><b>' + e(s.nama) + '</b><small>' + e(s.kode_akses) + ' · ' + e(s.kategori) + (s.usia != null ? ', ' + s.usia + ' th' + (s.usia_perkiraan ? '*' : '') : '') + '</small></span></div>'; } },
               { label: 'Paket', f: function (s) { return s.paket ? '<div class="tumpuk" style="gap:3px">' + UI2.lencana(s.paket.kategori) + '<span class="kecil">' + e(s.paket.paket) + '</span></div>' : '<span class="redup">—</span>'; } },
               { label: 'Pemakaian', f: function (s) { return s.paket ? '<div style="min-width:120px">' + UI2.progres(s.paket, { tanpaLabel: true }) + '<span class="kecil angka">' + s.paket.sesi_terpakai + '/' + s.paket.sesi_total + ' · sisa ' + s.paket.sisa + '</span></div>' : ''; } },

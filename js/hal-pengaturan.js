@@ -42,7 +42,7 @@
     var id = d.identitas, owner = d.bisa.owner;
     w.innerHTML = '<div class="grid g-2-1"><form class="kartu pad" id="f-id"><b>Identitas aplikasi</b><div class="form mt16">' +
       UI2.fld({ k: 'nama_app', label: 'Nama aplikasi', v: id.nama_app, wajib: true, l: 'l3' }) + UI2.fld({ k: 'kontak_admin', label: 'WhatsApp Admin (publik)', v: id.kontak_admin, l: 'l3', ph: '08xxxxxxxxxx' }) +
-      UI2.fld({ k: 'tagline', label: 'Tagline', v: id.tagline }) + UI2.fld({ k: 'alamat', label: 'Alamat', v: id.alamat, tipe: 'area', baris: 2 }) +
+      UI2.fld({ k: 'tagline', label: 'Tagline', v: id.tagline, tipe: 'area', baris: 2 }) + UI2.fld({ k: 'alamat', label: 'Alamat', v: id.alamat, tipe: 'area', baris: 2 }) +
       (owner ? UI2.fld({ k: 'email_owner', label: 'Email Owner (pemberitahuan penting)', v: id.email_owner, tipe: 'email', bantu: 'Dikirimi email saat kunci absensi dibuka atau sinkron GitHub gagal berulang. Kosongkan bila tidak perlu.' }) : '') +
       '<div class="fld"><button type="submit" class="btn primer">Simpan identitas</button></div></div></form>' +
       '<div class="kartu pad"><b>Logo & favicon</b><p class="kecil redup">PNG/SVG/ICO maks. 1 MB. Disimpan di Drive, dipakai di sidebar, halaman masuk, formulir, dan laporan.</p>' +
@@ -360,7 +360,7 @@
               grup[lok].map(function (p) {
                 var dasar = H[p.paket_id + '|' + w.wilayah_id + '|'] || {}, mode = dasar.ada ? dasar.mode : (kolTier.map(function (t) { return H[p.paket_id + '|' + w.wilayah_id + '|' + t]; }).filter(function (x) { return x && x.ada; })[0] || dasar).mode || 'total';
                 return '<tr data-p="' + e(p.paket_id) + '"' + (p.aktif === 'T' ? ' class="redup"' : '') + '><td class="utama-m" data-l="Paket"><div class="tumpuk" style="gap:3px">' + UI2.lencana(p.kategori) + '<b>' + e(p.nama) + '</b><small class="redup">' + p.jumlah_sesi + ' pertemuan · maks ' + p.maks_peserta + ' peserta' + (p.masa_berlaku_hari ? ' · ' + p.masa_berlaku_hari + ' hari' : '') + (p.aktif === 'T' ? ' · nonaktif' : '') + '</small></div></td>' +
-                  '<td data-l="Mode"><select class="inp" data-mode' + dis + ' style="min-width:110px"><option value="total"' + (mode === 'total' ? ' selected' : '') + '>Total</option><option value="per_peserta"' + (mode === 'per_peserta' ? ' selected' : '') + '>Per orang</option>' + (mode === 'lama' ? '<option value="lama" selected>Lama (+tambahan)</option>' : '') + '</select></td>' +
+                  '<td data-l="Mode"><select class="inp" data-mode' + dis + ' style="min-width:128px"><option value="total"' + (mode === 'total' ? ' selected' : '') + '>Total</option><option value="per_peserta"' + (mode === 'per_peserta' ? ' selected' : '') + '>Per orang</option>' + (mode === 'lama' ? '<option value="lama" selected>Lama (+tambahan)</option>' : '') + '</select></td>' +
                   '<td data-l="' + (kolTier.length ? 'Semua tier' : 'Harga') + '">' + inp(dasar.ada ? dasar.harga : 0, ' data-t=""') + '</td>' +
                   kolTier.map(function (t) { var h = H[p.paket_id + '|' + w.wilayah_id + '|' + t] || {}; return '<td data-l="' + e((w.tierLabel || [])[w.tier.indexOf(t)] || t) + '">' + inp(h.ada ? h.harga : 0, ' data-t="' + e(t) + '" placeholder="' + (dasar.ada ? F.ribuan(dasar.harga) : 'ikut semua tier') + '"') + '</td>'; }).join('') + '</tr>';
               }).join('') + '</tbody></table></div>';
@@ -370,8 +370,8 @@
           var el = ctx.el.querySelector('#daftar-rek');
           el.innerHTML = reks.length ? reks.map(function (r, i) {
             return '<div class="rek-edit' + (r.aktif ? '' : ' nonaktif') + '" data-i="' + i + '"><div class="form">' +
-              UI2.fld({ k: 'jenis_' + i, label: 'Jenis', tipe: 'select', opsi: ['Bank', 'E-Wallet'], v: r.jenis, kosong: false, l: 'l2', mati: ro }) + UI2.fld({ k: 'nama_' + i, label: 'Bank / e-wallet', v: r.nama, l: 'l2', ro: ro }) + UI2.fld({ k: 'nomor_' + i, label: 'Nomor', v: r.nomor, l: 'l2', ro: ro, mode: 'numeric' }) + UI2.fld({ k: 'atas_nama_' + i, label: 'Atas nama', v: r.atas_nama, l: 'l4', ro: ro }) +
-              '<div class="fld l2"><label>Aktif</label><div class="baris" style="height:var(--tinggi-input)">' + UI2.saklar('aktif_' + i, r.aktif, '', ro) + (ro ? '' : '<span class="tumbuh"></span><button type="button" class="btn ikon hantu kecil" data-a="hapusRek" data-i="' + i + '" aria-label="Hapus rekening">' + ik('sampah', 'k') + '</button>') + '</div></div></div></div>';
+              UI2.fld({ k: 'jenis_' + i, label: 'Jenis', tipe: 'select', opsi: ['Bank', 'E-Wallet'], v: r.jenis, kosong: false, l: 'l2', mati: ro }) + UI2.fld({ k: 'nama_' + i, label: 'Bank / e-wallet', v: r.nama, l: 'l2', ro: ro }) + '<div class="fld l2"><label>Aktif</label><div class="baris" style="height:var(--tinggi-input)">' + UI2.saklar('aktif_' + i, r.aktif, '', ro) + (ro ? '' : '<span class="tumbuh"></span><button type="button" class="btn ikon hantu kecil" data-a="hapusRek" data-i="' + i + '" aria-label="Hapus rekening">' + ik('sampah', 'k') + '</button>') + '</div></div>' +
+              UI2.fld({ k: 'nomor_' + i, label: 'Nomor', v: r.nomor, l: 'l3', ro: ro, mode: 'numeric' }) + UI2.fld({ k: 'atas_nama_' + i, label: 'Atas nama', v: r.atas_nama, l: 'l3', ro: ro }) + '</div></div>';
           }).join('') : MR.UI.kosong('Belum ada rekening', 'Tambahkan rekening bank atau e-wallet resmi.');
         }
         function bacaRek() { var el = ctx.el.querySelector('#daftar-rek'); reks = reks.map(function (r, i) { var q = function (k) { var x = el.querySelector('[name="' + k + '_' + i + '"]'); return x ? (x.type === 'checkbox' ? x.checked : x.value) : r[k]; }; return { id: r.id, jenis: q('jenis'), nama: q('nama'), nomor: q('nomor'), atas_nama: q('atas_nama'), aktif: q('aktif') }; }); }

@@ -1,6 +1,6 @@
 # Panduan Instalasi — Swim Academy: Dashboard Terintegrasi
 
-Versi aplikasi 1.4.1 · mengikuti PRD v1.1 + revisi operasional klien (3, 4 & 5 Des 2026)
+Versi aplikasi 1.4.2 · mengikuti PRD v1.1 + revisi operasional klien (3, 4 & 5 Des 2026)
 
 Aplikasi terdiri dari dua bagian:
 
@@ -127,7 +127,7 @@ Semua jalur berkas sudah relatif (`css/…`, `js/…`), jadi aplikasi jalan di d
 | Berkas | Cache |
 | --- | --- |
 | `sw.js`, `index.html`, `js/config.js`, `config/app-config.json` | selalu dicek ulang (tidak ditahan browser) |
-| `js/*.js` & `css/*.css` yang dipanggil dengan `?v=1.4.1` | 1 tahun (versi baru = alamat baru) |
+| `js/*.js` & `css/*.css` yang dipanggil dengan `?v=1.4.2` | 1 tahun (versi baru = alamat baru) |
 | `assets/` (ikon, ilustrasi) | 7 hari · `assets/brand/` (logo & foto halaman masuk hasil sinkron) 5 menit |
 
 `.vercelignore` membuat folder `apps-script/`, `.github/`, dan berkas `*.md` tidak ikut dipublikasikan.
@@ -310,6 +310,23 @@ Link abadi tidak kedaluwarsa dan bisa dipakai berulang; saklar di kartunya menon
 
 **Catatan latihan.** Di lembar absensi ada isian **Catatan latihan (opsional)** — terlihat oleh orang tua. Untuk Couple/Kelas, tombol **Catatan khusus <nama>** di bawah setiap anak membuka isian per anak; orang tua hanya membaca catatan sesi + catatan khusus anaknya sendiri, tidak pernah catatan anak lain. Batas 500 karakter per sesi dan 300 per anak. **Alasan koreksi** dan catatan sesi dari versi sebelumnya tetap **internal** (hanya staf), jadi tidak ada catatan lama yang tiba-tiba terbaca orang tua. Perubahan catatan tercatat di Log Audit (`CATATAN_LATIHAN`).
 
+## 4e. Tampilan baru versi 1.4.2
+
+Tampilan dirapikan supaya tenang dan mudah dibaca, tanpa mengubah data maupun alur kerja.
+
+- **Latar polos dan kartu datar bergaris tipis**: gradasi bergerak, pola gelombang, efek kaca, dan kilau tombol dihapus.
+- **Huruf kalimat**: label menu, judul kolom tabel, dan lencana kategori tidak lagi ditulis KAPITAL berjarak. Lencana kategori (Privat, Couple, Kelas, Trial, Baby Swim, Hydrotherapy) memakai warna lembut.
+- **Satu warna aksen** (biru kolam dari Tema); warna lain hanya untuk makna, misalnya status dan kategori. Ikon hiasan di judul kartu dihapus.
+- **Banner sambutan** satu warna dengan motif tali lintasan kolam.
+- **Teks selalu muat di wadahnya**: teks bonus di Rincian honor, nominal di kartu Pembayaran, nama anak di Akun Pengguna (HP), tombol di kepala halaman (HP), dan pilihan mode harga.
+- **Monitoring Absensi**: tombol *Input atas nama pelatih* / *Koreksi* / *Catatan* kini di dalam kartu sesi.
+- **Detail transaksi**: info disusun per baris (kategori, uraian, metode, pencatat). Transaksi honor menampilkan rincian per sesi sebagai tabel, bukan paragraf tebal panjang.
+- **Arus Kas**: uraian honor yang panjang dipendekkan di daftar, sehingga kolom nominal, tanggal, dan status tidak terdorong keluar layar.
+- **Tabel di laptop 1100–1320 px**: kolom pelengkap (Orang tua dan Kolam di Data Siswa; Trial dan Siswa hadir di Analitik) disembunyikan sementara supaya tabel tidak perlu digulir ke samping. Datanya tetap ada di halaman detail dan ekspor Excel.
+- Perbaikan kecil: progres sesi di lembar absensi kini terisi, label *Baru* pada kartu pendaftaran menjadi *Siswa baru*, dan tagline di Pengaturan memakai kotak dua baris.
+
+Warna & huruf tetap bisa diatur Owner di **Pengaturan → Tampilan**.
+
 ---
 
 ## 5. Pembaruan kode
@@ -382,7 +399,27 @@ Link abadi tidak kedaluwarsa dan bisa dipakai berulang; saklar di kartunya menon
 | Menu Materi orang tua kosong | Belum ada materi bersasaran *Orang tua saja* atau *Pelatih & orang tua* (materi lama = *Pelatih saja*) | **Materi Latihan** → Ubah materi → **Tampil untuk** |
 | Catatan lama tidak muncul di portal orang tua | Catatan sebelum v1.4.1 disimpan sebagai catatan internal | Tambahkan ulang lewat **Ubah catatan** pada sesi itu bila perlu |
 
-## 8. Pembaruan dari versi 1.4.0 ke 1.4.1
+## 8. Pembaruan ke versi 1.4.2
+
+**Dari 1.4.1:** cukup perbarui **frontend** (ikuti bagian 5). Di Apps Script, ganti isi **`Inti.gs`** dengan versi 1.4.2 lalu **Deploy → Kelola deployment → ✏️ Edit → Versi baru** (hanya nomor versi yang berubah). Tidak perlu menjalankan `setupAppEnvironment`, dan tidak ada data atau izin baru.
+
+```bash
+git pull --rebase origin main
+```
+
+Salin semua berkas baru **kecuali** `js/config.js`, `config/app-config.json`, dan folder `assets/brand/`, lalu:
+
+```bash
+git add .
+git commit -m "Pembaruan v1.4.2"
+git push
+```
+
+Setelah deploy selesai, tekan **Ctrl+Shift+R** sekali. Sidebar akan menampilkan **v1.4.2**.
+
+**Dari 1.4.0:** ikuti langkah 8a di bawah memakai berkas versi 1.4.2 (sudah termasuk semua perubahan 1.4.1).
+
+## 8a. Pembaruan dari versi 1.4.0 ke 1.4.1
 
 Data lama tidak dihapus. Yang ditambahkan hanya tiga kolom: `untuk` di sheet `Materi`, `catatan_latihan` di `Absensi_Sesi`, dan `catatan` di `Absensi_Peserta`, plus izin *Mencari dan membuka materi* untuk peran **Orang Tua** (otomatis nyala).
 
@@ -411,7 +448,7 @@ Versi di sidebar kini dibaca dari kode (`js/inti.js`), jadi akan tampil **v1.4.1
 
 Urutan aman: backend dulu, baru frontend. Tampilan 1.4.1 dengan backend 1.4.0 tetap berjalan, tetapi menu Materi belum muncul untuk orang tua, catatan latihan tidak tersimpan, dan tombol **Ubah catatan** menampilkan galat sampai backend diperbarui.
 
-## 8a. Pembaruan dari versi 1.3.0 ke 1.4.0
+## 8b. Pembaruan dari versi 1.3.0 ke 1.4.0
 
 Data lama tidak dihapus. Yang ditambahkan: sheet `Klasifikasi`, `Honor_Pelatih`, `Dokumen`, kolom baru (program/lokasi/tipe di Paket & Tarif_Honor, kode kota, `google_email`, link abadi, metode bayar transaksi), folder Drive `Dokumen` & `Logo/Dokumen`, dan izin baru *Bayar honor*, *Atur pencairan honor*, *Atur dokumen*. Tier kolam lama `1/2/3` diubah otomatis menjadi `tier_1/2/3`, Home Visit menjadi `home_visit`, kolam Jakarta menjadi `jakarta_umum` (harga ikut).
 
@@ -441,7 +478,7 @@ git push
 
 Urutan aman: backend dulu, baru frontend. Tampilan 1.4.0 dengan backend 1.3.0 akan menampilkan galat di menu baru (Klasifikasi, Siap dibayar, Invoice & kwitansi) sampai backend diperbarui.
 
-## 8b. Pembaruan dari versi 1.2.0 ke 1.3.0
+## 8c. Pembaruan dari versi 1.2.0 ke 1.3.0
 
 Data lama tidak dihapus atau diubah. Yang ditambahkan: sheet `Wilayah`, kolom baru (wilayah/tier/tipe air kolam, wilayah pelatih, masa berlaku paket, data kesehatan siswa, rincian pembayaran, foto profil, catatan inval), rekening BNI & DANA, kategori kas baru, jenis paket Baby Swim & Hydrotherapy, folder Drive `FotoProfil`. Paket lama yang belum punya masa berlaku diberi otomatis (4x = 42, 8x = 84, Trial = 30 hari) **sekali saja**; paket aktif yang sudah berjalan tidak berubah tanggalnya.
 
@@ -471,7 +508,7 @@ git push
 
 Urutan aman: backend dulu, baru frontend. Tampilan 1.3.0 dengan backend 1.2.0 akan menampilkan galat pada menu baru (Laporan Rekap, harga per wilayah) sampai backend diperbarui.
 
-## 8c. Pembaruan dari versi 1.1.0 ke 1.2.0
+## 8d. Pembaruan dari versi 1.1.0 ke 1.2.0
 
 Data lama tidak diubah. Yang ditambahkan hanya sheet `Info_Kolam` dan kategori **Pemasukan Lain** (hanya bila belum ada kategori Pemasukan manual).
 
@@ -499,7 +536,7 @@ git push
 
 Urutan aman: backend dulu, baru frontend. Bila terbalik, tampilan baru tetap jalan dengan backend lama; hanya info kolam dan filter perhatian yang belum berfungsi sampai backend diperbarui.
 
-## 8d. Pembaruan dari versi 1.0.0
+## 8e. Pembaruan dari versi 1.0.0
 
 Bila backend versi 1.0.0 sudah terpasang:
 
@@ -519,6 +556,7 @@ Sheet lama (`AntrianNotif`, `BlastWA`, `CRM_*`, `DE_*`) dan folder `Dokumen`/`Te
 - Versi 1.3.0 menambah wilayah, harga per wilayah & tier kolam, multi-rekening, pembayaran per peserta + link pelunasan (wajib lunas, tanpa DP), atur peserta paket berjalan, masa berlaku per paket, honor per wilayah + bonus target, data kesehatan, jam fleksibel, foto profil, Laporan Rekapitulasi, dan dukungan Vercel. Tetap **tanpa** WhatsApp gateway: semua pesan dikirim manual lewat wa.me.
 - Versi 1.4.0 menambah master klasifikasi 6 variabel, matriks honor per pertemuan usai yang terhubung langsung ke Input Pengeluaran (opsi pencairan per periode & verifikasi), invoice & kwitansi berkop dengan editor tata letak + template Google Docs opsional + QR cek keaslian, link abadi, dan login Google opsional untuk orang tua.
 - Versi 1.4.1 menambah sasaran materi (Pelatih / Orang tua / keduanya), menu Materi di portal orang tua (sebatas bacaan), catatan latihan opsional per sesi & per anak, ubah catatan setelah absensi terkunci, kartu **Progres latihan hari ini**, serta halaman **Progres & Kehadiran** dengan tampilan kartu/tabel.
+- Versi 1.4.2 merapikan tampilan (latar polos, kartu datar, huruf kalimat, lencana lembut, banner tali lintasan) dan memperbaiki teks yang keluar dari kartu, tanpa mengubah data maupun alur kerja.
 - Asumsi 1.4.1 (bisa diubah): materi lama & materi baru bawaannya *Pelatih saja*; orang tua langsung mendapat izin materi saat update; catatan sesi dari versi sebelumnya tetap internal; pelatih boleh mengubah catatan sesinya sendiri kapan saja karena catatan tidak memengaruhi sesi, paket, atau honor.
 - Asumsi 1.4.0 (bisa diubah): honor per sesi dicatat sejak tanggal update; bonus target menjadi item tersendiri setelah bulannya berakhir; akun Google dicocokkan dengan email formulir atau dihubungkan dari Akun Saya; Baby Swim & Hydrotherapy Couple/Kelas hanya dijual di Jakarta. Di mode demo, tombol Google & PDF Google Docs berupa simulasi/tidak tersedia — keduanya berjalan penuh di server Apps Script.
 - Asumsi 1.3.0 yang bisa diubah Owner kapan saja: tarif **HV Trial** = tarif Trial wilayahnya (Bandung Rp40.000, Jakarta Rp150.000); honor memakai wilayah lokasi paket/sesi, bukan wilayah domisili pelatih; **tipe air** kolam nyata dikosongkan dan perlu diisi Admin (contoh di mode demo hanya ilustrasi).

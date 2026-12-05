@@ -8,7 +8,7 @@
  * ===================================================================== */
 var Inti = (function () {
   'use strict';
-  var VERSI_APP = '1.4.1';
+  var VERSI_APP = '1.4.2';
 
   /* ---------- 1. Skema 28 sheet (PRD v1.1 + riwayat pengaturan + info kolam harian + wilayah v1.3) ---------- */
   var SKEMA = {

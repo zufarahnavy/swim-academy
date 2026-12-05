@@ -94,7 +94,7 @@
         (o.kaki !== false ? '<div class="ov-kaki">' + (o.kaki || '<button type="button" class="btn" data-tutup>Tutup</button>') + '</div>' : '');
       D.body.appendChild(lap); D.body.appendChild(el);
       /* frame berikutnya + paksa hitung tata letak → transisi buka pasti berjalan di semua browser */
-      requestAnimationFrame(function () { void el.offsetWidth; lap.classList.add('buka'); el.classList.add('buka'); });
+      requestAnimationFrame(function () { void el.offsetWidth; lap.classList.add('buka'); el.classList.add('buka'); if (W.UI2 && UI2.hidupkan) UI2.hidupkan(el); });
       var api = {
         el: el, isi: el.querySelector('.ov-isi'), kaki: el.querySelector('.ov-kaki'), tertutup: false,
         tutup: function (v) {

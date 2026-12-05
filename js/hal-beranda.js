@@ -34,6 +34,7 @@
       '<div class="meta baris bungkus" style="gap:10px"><span class="baris" style="gap:4px">' + ik('peluit', 'k') + e(x.pelatih || r.pelatih) + '</span><span class="baris" style="gap:4px">' + ik(r.lokasi === 'Home Visit' ? 'rumah' : 'pin', 'k') + e(r.lokasi === 'Home Visit' ? 'Home Visit · ' + (r.kolam_singkat || '') : r.kolam) + '</span><span class="baris" style="gap:4px">' + ik('absen', 'k') + (r.sesi_terpakai || 0) + '/' + (r.sesi_total || 0) + '</span></div>' +
       (a && o.detail !== false ? '<div class="kecil redup">' + a.peserta.map(function (p) { return e(p.nama.split(' ')[0]) + ': <b>' + e(p.status) + '</b>'; }).join(' · ') + ' · ' + e(F.jam(a.waktu_server)) + ' WIB' + (a.via_buka_kunci ? ' · via buka kunci' : '') + '</div>' : '') +
       (a && o.detail !== false && W.teksCatatan ? W.teksCatatan(a) : '') +
+      (o.aksi ? '<div class="sesi-aksi">' + o.aksi + '</div>' : '') +
       '</div>';
   };
 
@@ -73,7 +74,7 @@
           '<div class="grid g-2-1 mt16">' +
             '<section class="kartu masuk-3"><div class="kartu-kepala"><span class="ubin">' + ik('tambahOrang') + '</span><div class="tumpuk tumbuh"><h2>Pendaftaran masuk</h2><p>' + d.pendaftaran_baru + ' menunggu verifikasi</p></div><a class="btn kecil hantu" href="#/pendaftaran">Semua ' + ik('kanan', 'k') + '</a></div>' +
               '<div class="kartu-isi">' + (d.pendaftaran.length ? '<div class="daftar-ikon">' + d.pendaftaran.map(function (p) {
-                return '<a class="item-ikon item-klik" style="color:inherit" href="#/pendaftaran?id=' + e(p.id) + '">' + UI2.avatar(p.nama) + '<div class="tumbuh" style="min-width:0"><div class="baris bungkus" style="gap:6px"><b class="kecil">' + e(p.nama) + '</b>' + (p.tipe === 'perpanjangan' ? '<span class="status ungu polos">Perpanjangan</span>' : '<span class="status info polos">Baru</span>') + '</div><div class="kecil redup satu-baris">' + e(p.paket) + ' · ' + e(F.relatif(p.dibuat_at)) + '</div></div>' + (p.bukti ? '<span class="status ok polos">' + ik('struk', 'k') + 'Bukti</span>' : '<span class="status warn polos">Tanpa bukti</span>') + '</a>';
+                return '<a class="item-ikon item-klik" style="color:inherit" href="#/pendaftaran?id=' + e(p.id) + '">' + UI2.avatar(p.nama) + '<div class="tumbuh" style="min-width:0"><div class="baris bungkus" style="gap:6px"><b class="kecil">' + e(p.nama) + '</b>' + (p.tipe === 'perpanjangan' ? '<span class="status ungu polos">Perpanjangan</span>' : '<span class="status netral polos">Siswa baru</span>') + '</div><div class="kecil redup satu-baris">' + e(p.paket) + ' · ' + e(F.relatif(p.dibuat_at)) + '</div></div>' + (p.bukti ? '<span class="status ok polos">' + ik('struk', 'k') + 'Bukti</span>' : '<span class="status warn polos">Tanpa bukti</span>') + '</a>';
               }).join('') + '</div>' : MR.UI.kosong('Belum ada pendaftaran baru', 'Bagikan link resmi ke calon siswa.')) + '</div></section>' +
             '<section class="kartu masuk-4"><div class="kartu-kepala"><span class="ubin abu">' + ik('riwayat') + '</span><div class="tumpuk tumbuh"><h2>Aktivitas terbaru</h2><p>Absensi, pendaftaran, kas</p></div></div>' +
               '<div class="kartu-isi"><ul class="linimasa">' + d.aktivitas.map(function (a) {
@@ -123,11 +124,11 @@
     var list = '';
     if (v === 'perlu') list = d.perlu.map(function (r) {
       var nama = r.peserta.map(function (p) { return p.nama; }).join(' & ');
-      return baris('<span class="avatar ' + (r.status === 'HABIS' ? '' : 'lembut') + '" style="' + (r.status === 'HABIS' ? 'background:#B91C1C' : '') + '">' + e(F.inisial(nama)) + '</span>', e(nama), e(r.paket) + ' · ' + (r.status === 'HABIS' ? 'HABIS ' + (r.hari_habis ? r.hari_habis + ' hari' : 'hari ini') : 'sisa ' + r.sisa + ' sesi'),
-        (d.bisa.link ? '<button type="button" class="btn kecil ' + (r.status === 'HABIS' ? 'wa' : 'lembut') + '" data-a="waSiswa" data-jenis="sisa" data-id="' + e((r.peserta[0] || {}).siswa_id) + '">' + ik('wa', 'k') + '<span class="sembunyi-hp">Pesan</span></button>' : UI2.sisaChip(r)));
+      return baris('<span class="avatar ' + (r.status === 'HABIS' ? 'habis' : 'lembut') + '">' + e(F.inisial(nama)) + '</span>', e(nama), e(r.paket) + ' · ' + (r.status === 'HABIS' ? 'HABIS ' + (r.hari_habis ? r.hari_habis + ' hari' : 'hari ini') : 'sisa ' + r.sisa + ' sesi'),
+        (d.bisa.link ? '<button type="button" class="btn kecil wa" data-a="waSiswa" data-jenis="sisa" data-id="' + e((r.peserta[0] || {}).siswa_id) + '">' + ik('wa', 'k') + '<span class="sembunyi-hp">Pesan</span></button>' : UI2.sisaChip(r)));
     }).join('');
     if (v === 'habis3') list = ph.habis3.map(function (r) {
-      return baris('<span class="avatar" style="background:#B91C1C">' + e(F.inisial(r.nama)) + '</span>', e(r.nama), e(r.paket) + ' · HABIS sejak ' + r.hari_habis + ' hari lalu, belum diperpanjang',
+      return baris('<span class="avatar habis">' + e(F.inisial(r.nama)) + '</span>', e(r.nama), e(r.paket) + ' · HABIS sejak ' + r.hari_habis + ' hari lalu, belum diperpanjang',
         bisaWA ? '<button type="button" class="btn kecil wa" data-a="waSiswa" data-jenis="sisa" data-id="' + e(r.siswa_id) + '">' + ik('wa', 'k') + '<span class="sembunyi-hp">Ingatkan</span></button>' : '');
     }).join('');
     if (v === 'absen2') list = ph.absen2.map(function (r) {
@@ -215,7 +216,7 @@
             '<section class="kartu masuk-4"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>Kehadiran</h2><p>Persentase status Hadir per bulan</p></div></div><div class="kartu-isi"><div id="g-hadir"></div></div></section>' +
           '</div>' +
           '<section class="kartu mt16 masuk-4"><div class="kartu-kepala"><div class="tumpuk tumbuh"><h2>Tabel data per bulan</h2><p>Angka lengkap di balik grafik</p></div></div>' +
-            UI2.tabel({ kolom: [{ label: 'Bulan', f: function (x) { return '<b>' + e(F.bulan(x.bulan)) + '</b>'; } }, { label: 'Pemasukan', kanan: true, f: function (x) { return '<span class="nominal masuk">' + F.rp(x.masuk) + '</span>'; } }, { label: 'Pengeluaran', kanan: true, f: function (x) { return '<span class="nominal keluar">' + F.rp(x.keluar) + '</span>'; } }, { label: 'Laba', kanan: true, f: function (x) { return '<span class="nominal">' + F.rp(x.laba) + '</span>'; } }, { label: 'Baru', kanan: true, k: 'baru' }, { label: 'Perpanjangan', kanan: true, k: 'perpanjangan' }, { label: 'Trial', kanan: true, k: 'trial' }, { label: 'Sesi', kanan: true, k: 'sesi' }, { label: 'Siswa hadir', kanan: true, k: 'siswa_aktif' }, { label: 'Kehadiran', kanan: true, f: function (x) { return persen(x.kehadiran); } }], baris: pb.slice().reverse() }) + '</section>';
+            UI2.tabel({ kelas: 'tabel-analitik', kolom: [{ label: 'Bulan', f: function (x) { return '<b>' + e(F.bulan(x.bulan)) + '</b>'; } }, { label: 'Pemasukan', kanan: true, f: function (x) { return '<span class="nominal masuk">' + F.rp(x.masuk) + '</span>'; } }, { label: 'Pengeluaran', kanan: true, f: function (x) { return '<span class="nominal keluar">' + F.rp(x.keluar) + '</span>'; } }, { label: 'Laba', kanan: true, f: function (x) { return '<span class="nominal">' + F.rp(x.laba) + '</span>'; } }, { label: 'Baru', kanan: true, k: 'baru' }, { label: 'Perpanjangan', kanan: true, k: 'perpanjangan' }, { label: 'Trial', kanan: true, k: 'trial' }, { label: 'Sesi', kanan: true, k: 'sesi' }, { label: 'Siswa hadir', kanan: true, k: 'siswa_aktif' }, { label: 'Kehadiran', kanan: true, f: function (x) { return persen(x.kehadiran); } }], baris: pb.slice().reverse() }) + '</section>';
         function gambar() {
           Grafik.kolom(ctx.el.querySelector('#g-kas'), { label: label, seri: [{ nama: 'Pemasukan', warna: WARNA.masuk, nilai: pb.map(function (x) { return x.masuk; }) }, { nama: 'Pengeluaran', warna: WARNA.keluar, nilai: pb.map(function (x) { return x.keluar; }) }], fmt: F.rp, judul: 'Pemasukan dan pengeluaran per bulan' });
           Grafik.garis(ctx.el.querySelector('#g-laba'), { label: label, seri: [{ nama: 'Laba bersih', warna: WARNA.masuk, nilai: pb.map(function (x) { return x.laba; }) }], fmt: F.rp, dariNol: false, judul: 'Laba bersih per bulan' });

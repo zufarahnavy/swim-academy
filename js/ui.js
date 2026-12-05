@@ -168,7 +168,7 @@
     tabel: function (o) {
       if (!o.baris.length) return MR.UI.kosong(o.kosong || 'Belum ada data', o.kosongSub || '');
       return '<div class="tabel-wadah"><table class="tabel responsif' + (o.kelas ? ' ' + o.kelas : '') + '"><thead><tr>' + o.kolom.map(function (k) { return '<th' + (k.kanan ? ' class="kanan"' : '') + '>' + e(k.label) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-        o.baris.map(function (r, i) { return '<tr class="' + (o.klik ? 'klik ' : '') + (o.kelasBaris ? o.kelasBaris(r) : '') + '"' + (o.klik ? ' data-a="' + o.klik + '" data-i="' + i + '"' + (o.id ? ' data-id="' + e(r[o.id]) + '"' : '') : '') + '>' + o.kolom.map(function (k, j) { return '<td data-l="' + e(k.label) + '" class="' + (j === 0 && !k.bukanUtama ? 'utama-m ' : '') + (k.kanan ? 'kanan' : '') + '">' + (k.f ? k.f(r, i) : e(r[k.k])) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+        o.baris.map(function (r, i) { return '<tr class="' + (o.klik ? 'klik ' : '') + (o.kelasBaris ? o.kelasBaris(r) : '') + '"' + (o.klik ? ' data-a="' + o.klik + '" data-i="' + i + '"' + (o.id ? ' data-id="' + e(r[o.id]) + '"' : '') : '') + '>' + o.kolom.map(function (k, j) { var utama = j === 0 && !k.bukanUtama, isi = k.f ? k.f(r, i) : e(r[k.k]); return '<td data-l="' + e(k.label) + '" class="' + (utama ? 'utama-m ' : '') + (k.kanan ? 'kanan' : '') + '">' + (utama ? isi : '<div class="sel">' + isi + '</div>') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
     },
     fld: function (o) {
       var id = 'f_' + o.k + '_' + Math.random().toString(36).slice(2, 6), v = o.v == null ? '' : o.v, inp;

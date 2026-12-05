@@ -17,7 +17,7 @@
         var sisa = b.batas_aktif ? b.batas_ms - API.jamServer() : null, belum = d.sesi.filter(function (x) { return !x.absen; }).length;
         ctx.el.innerHTML = '<div class="banner masuk">' + W.bannerOmbak() +
           '<span class="label-atas">' + ik('kalender', 'k') + e(F.tglHari(d.hariIni)) + '</span><h1>' + F.salam() + ', Coach ' + e(d.nama.split(' ')[0]) + '.</h1>' +
-          '<p>' + (d.sesi.length ? d.sesi.length + ' sesi hari ini · ' + (belum ? belum + ' belum diabsen' : 'semua sudah tercatat ✓') : 'Tidak ada sesi terjadwal hari ini.') + (d.besok ? ' Besok ' + d.besok + ' sesi.' : '') + '</p>' +
+          '<p>' + (d.sesi.length ? d.sesi.length + ' sesi hari ini · ' + (belum ? belum + ' belum diabsen' : 'semua sudah tercatat') : 'Tidak ada sesi terjadwal hari ini.') + (d.besok ? '. Besok ' + d.besok + ' sesi.' : '') + '</p>' +
           (b.batas_aktif ? (b.boleh ? '<div class="hitung-mundur">' + ik('jam') + '<span>Batas absensi ' + e(b.jam_batas) + ' WIB<br><small style="opacity:.8;font-weight:500">jam server, bukan jam HP</small></span><b data-hitung="' + b.batas_ms + '">' + F.durasi(sisa) + '</b></div>' : '<div class="hitung-mundur">' + ik('gembok') + '<span>Absensi hari ini sudah terkunci (' + e(b.jam_batas) + ' WIB). Minta Admin membuka kunci bila perlu.</span></div>') : '') + '</div>' +
           (API.offline ? '<div class="peringatan warn mt16 offline">' + ik('awan') + '<div><b>Mode offline</b>Menampilkan jadwal tersimpan ' + e(F.relatif(Inti.util.waktuWIB(API.offline))) + '. Data diperbarui otomatis saat sinyal kembali.</div></div>' : '') +
           W.bannerInfoKolam(d.info_kolam || []) +
